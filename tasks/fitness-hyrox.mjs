@@ -68,16 +68,16 @@ export const HYROX_RUNS = 8;
  * distance is 8700 / 8 = 1087.5 m whatever the lap length, so a venue that is not
  * listed needs nothing.
  *
- * Source: ROXFIT's course model, read from the distance stream of its Strava
- * activity (each run's metres; the runs sum to 8 km and the Roxzone is a 700 m block
- * at the end), normalised to 8,000 m and rounded to 5 m.
+ * Source: James's measured lap lengths per venue (2026-12-05). ROXFIT's course model
+ * (the distance stream on its Strava activity) agrees on the shape but scales the
+ * runs to 8 km; the real laps are what set the Roxzone's share.
  * @type {Record<string, number[]>}
  */
 export const RUN_LAPS = {
-  'london-olympia-2026-03': [1015, 965, 965, 965, 965, 965, 965, 1180],
-  'rome-2026-09': [1320, 935, 935, 935, 935, 935, 935, 1070],
-  'birmingham-2026-10': [1140, 980, 980, 980, 980, 980, 980, 980],
-  'london-excel-2026-12': [930, 1010, 1010, 1010, 1010, 1010, 1010, 1005],
+  'london-olympia-2026-03': [1045, 961, 961, 961, 961, 961, 961, 1170],
+  'rome-2026-09': [1322, 903, 903, 903, 903, 903, 903, 993],
+  'birmingham-2026-10': [1142, 952, 952, 952, 952, 952, 952, 952],
+  'london-excel-2026-12': [745, 764, 764, 764, 764, 764, 764, 764],
 };
 
 /**

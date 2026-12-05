@@ -387,12 +387,12 @@ describe('effective pace', async () => {
     assert.ok(h.bySlug.get('o')?.pacePbs.has('pace'));
   });
 
-  test('the ROXFIT course table: Olympia\'s first and last laps are longer, keyed by event month', () => {
+  test('the venue lap table: Olympia\'s first and last laps are longer, keyed by event month', () => {
     const f = raceFile({ slug: 'oly', date: '2026-03-28T11:40:00Z', title: 'Olympia', division: 'men_open', label: 'Open Men', total: 5027, run: 330, stn: 250, roxzone: 369, event: 'London Olympia' });
     const p = effectivePaces(f.race, '2026-03-28T11:40:00Z');
     assert.equal(p?.layout, 'laps');
     assert.ok(p.distances.run_8 > p.distances.run_1 && p.distances.run_1 > p.distances.run_2);
-    for (const laps of Object.values(RUN_LAPS)) assert.ok(Math.abs(laps.reduce((t, m) => t + m, 0) - 8000) <= 20);
+    for (const laps of Object.values(RUN_LAPS)) assert.ok(laps.length === 8 && laps.reduce((t, m) => t + m, 0) < 8700, 'laps leave room for the Roxzone');
     // Another Olympia (another month) is not assumed to share the layout.
     assert.equal(effectivePaces(f.race, '2027-05-01T09:00:00Z')?.layout, 'equal');
   });
