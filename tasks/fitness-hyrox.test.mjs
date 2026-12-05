@@ -357,8 +357,8 @@ describe('effective pace', async () => {
   });
 
   test('a short-lap, big-Roxzone venue is a pace PB even when its run times look like everything', () => {
-    const slow = raceFile({ slug: 'bham', date: '2026-10-28T09:00:00Z', title: 'Birmingham', division: 'men_open', label: 'Open Men', total: 5382, run: 330, stn: 280, roxzone: 444 });
-    const excel = raceFile({ slug: 'excel', date: '2026-12-03T09:00:00Z', title: 'ExCeL', division: 'men_open', label: 'Open Men', total: 5168, run: 240, stn: 290, roxzone: 888, event: 'London ExCel' });
+    const slow = raceFile({ slug: 'bham', date: '2026-10-28T09:00:00Z', title: 'Birmingham', division: 'men_open', label: 'Open Men', total: 5382, run: 330, stn: 280, roxzone: 444, event: 'Even Hall' });
+    const excel = raceFile({ slug: 'excel', date: '2026-12-03T09:00:00Z', title: 'ExCeL', division: 'men_open', label: 'Open Men', total: 5168, run: 240, stn: 290, roxzone: 888, event: 'Big Roxzone Arena' });
     const h = buildHyroxHistory([slow, excel]);
     const v = buildRaceView(excel, h);
     assert.ok(v);
@@ -385,6 +385,16 @@ describe('effective pace', async () => {
     const v = buildRaceView(official, h);
     assert.equal(v?.paceDelta, '', 'nothing to compare against yet');
     assert.ok(h.bySlug.get('o')?.pacePbs.has('pace'));
+  });
+
+  test('the ROXFIT course table: Olympia\'s first and last laps are longer, keyed by event month', () => {
+    const f = raceFile({ slug: 'oly', date: '2026-03-28T11:40:00Z', title: 'Olympia', division: 'men_open', label: 'Open Men', total: 5027, run: 330, stn: 250, roxzone: 369, event: 'London Olympia' });
+    const p = effectivePaces(f.race, '2026-03-28T11:40:00Z');
+    assert.equal(p?.layout, 'laps');
+    assert.ok(p.distances.run_8 > p.distances.run_1 && p.distances.run_1 > p.distances.run_2);
+    for (const laps of Object.values(RUN_LAPS)) assert.ok(Math.abs(laps.reduce((t, m) => t + m, 0) - 8000) <= 20);
+    // Another Olympia (another month) is not assumed to share the layout.
+    assert.equal(effectivePaces(f.race, '2027-05-01T09:00:00Z')?.layout, 'equal');
   });
 
   test('a race without eight timed runs has no pace', () => {

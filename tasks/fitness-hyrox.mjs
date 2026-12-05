@@ -62,14 +62,23 @@ export const HYROX_RUNS = 8;
 
 /**
  * Run lap lengths in metres (run 1 … run 8) for layouts whose runs are not all the
- * same length, keyed by slugify(event) + "-YYYY" (a venue re-lays its floor each
- * year) or, for a layout that never changes, slugify(event) alone. Only the
- * differences between laps matter: with eight equal laps every run's effective
+ * same length, keyed by slugify(event) + "-YYYY-MM" (a venue re-lays its floor for
+ * each event; some venues host twice a year), "-YYYY", or slugify(event) alone. Only
+ * the differences between laps matter: with eight equal laps every run's effective
  * distance is 8700 / 8 = 1087.5 m whatever the lap length, so a venue that is not
  * listed needs nothing.
+ *
+ * Source: ROXFIT's course model, read from the distance stream of its Strava
+ * activity (each run's metres; the runs sum to 8 km and the Roxzone is a 700 m block
+ * at the end), normalised to 8,000 m and rounded to 5 m.
  * @type {Record<string, number[]>}
  */
-export const RUN_LAPS = {};
+export const RUN_LAPS = {
+  'london-olympia-2026-03': [1015, 965, 965, 965, 965, 965, 965, 1180],
+  'rome-2026-09': [1320, 935, 935, 935, 935, 935, 935, 1070],
+  'birmingham-2026-10': [1140, 980, 980, 980, 980, 980, 980, 980],
+  'london-excel-2026-12': [930, 1010, 1010, 1010, 1010, 1010, 1010, 1005],
+};
 
 /**
  * The run laps for a race, or null for eight equal laps.
@@ -79,7 +88,8 @@ export const RUN_LAPS = {};
 export function runLapsFor(race, date) {
   const key = slugify(race?.event);
   if (!key) return null;
-  const laps = RUN_LAPS[`${key}-${String(date).slice(0, 4)}`] ?? RUN_LAPS[key];
+  const d = String(date);
+  const laps = RUN_LAPS[`${key}-${d.slice(0, 7)}`] ?? RUN_LAPS[`${key}-${d.slice(0, 4)}`] ?? RUN_LAPS[key];
   return Array.isArray(laps) && laps.length === HYROX_RUNS && laps.every((m) => m > 0) ? laps : null;
 }
 
