@@ -322,3 +322,85 @@ describe('his own words (contract §3.1)', () => {
     assert.equal(athleteWords('Out along the Trent.\n\n🌤️ Conditions:\nClear, 11°C.\n\nPosted via FitGlue 💪'), 'Out along the Trent.');
   });
 });
+
+describe('effective pace', async () => {
+  const { effectivePaces, RUN_LAPS, paceClock } = await import('./fitness-hyrox.mjs');
+
+  test('equal laps: every run is 1087.5 m including its Roxzone share, whatever the lap length', () => {
+    // James's example: 8 runs of 5:00 and a 5:00 Roxzone → (300 + 300/8) / 1.0875 = 310 s/km.
+    const f = raceFile({ slug: 'a', date: '2026-01-01T09:00:00Z', title: 'A', division: 'men_open', label: 'Open Men', total: 5000, run: 300, stn: 240, roxzone: 300 });
+    const p = effectivePaces(f.race, '2026-01-01');
+    assert.ok(p);
+    assert.equal(p.layout, 'equal');
+    assert.equal(Math.round(p.runs.run_1), 310);
+    assert.equal(paceClock(p.runs.run_1), '5:10/km');
+    // Overall is ROXFIT's "Average pace": (running + Roxzone) / 8.7 km.
+    assert.equal(Math.round(p.overall), Math.round((2400 + 300) / 8.7));
+  });
+
+  test('a venue with its own lap lengths weights each run by its lap', () => {
+    RUN_LAPS['lap-venue-2026'] = [1100, 900, 900, 900, 900, 900, 900, 1100];
+    try {
+      const f = raceFile({ slug: 'b', date: '2026-03-01T09:00:00Z', title: 'B', division: 'men_open', label: 'Open Men', total: 5000, run: 300, stn: 240, roxzone: 400, event: 'Lap Venue' });
+      const p = effectivePaces(f.race, '2026-03-01');
+      assert.ok(p);
+      assert.equal(p.layout, 'laps');
+      // Roxzone distance 8700 − 7600 = 1100 m → 137.5 m per run.
+      assert.equal(p.distances.run_1, 1237.5);
+      assert.equal(p.distances.run_2, 1037.5);
+      assert.ok(p.runs.run_1 < p.runs.run_2, 'same time over a longer lap is a faster pace');
+      // Same event in another year is not assumed to share the layout.
+      assert.equal(effectivePaces(f.race, '2027-03-01')?.layout, 'equal');
+    } finally {
+      delete RUN_LAPS['lap-venue-2026'];
+    }
+  });
+
+  test('a short-lap, big-Roxzone venue is a pace PB even when its run times look like everything', () => {
+    const slow = raceFile({ slug: 'bham', date: '2026-10-28T09:00:00Z', title: 'Birmingham', division: 'men_open', label: 'Open Men', total: 5382, run: 330, stn: 280, roxzone: 444, event: 'Even Hall' });
+    const excel = raceFile({ slug: 'excel', date: '2026-12-03T09:00:00Z', title: 'ExCeL', division: 'men_open', label: 'Open Men', total: 5168, run: 240, stn: 290, roxzone: 888, event: 'Big Roxzone Arena' });
+    const h = buildHyroxHistory([slow, excel]);
+    const v = buildRaceView(excel, h);
+    assert.ok(v);
+    const run1 = v.rows.find((r) => r.key === 'run_1');
+    // Time delta (−1:30) overstates it; the pace delta is the like-for-like one.
+    assert.equal(run1.delta, '−1:30');
+    assert.equal(run1.paceTone, 'gain');
+    assert.equal(run1.paceDelta, `${deltaClock(Math.round((240 + 111) / 1.0875) - Math.round((330 + 55.5) / 1.0875))}/km`);
+    assert.ok(run1.isPacePB);
+    assert.equal(v.pace, `${clock((1920 + 888) / 8.7)}/km`);
+    assert.ok(v.isPacePB);
+    // Pace PBs are not extra entries in the race's PB tally.
+    const st = h.bySlug.get('excel');
+    assert.equal(v.prCount, [...st.pbs].filter((c) => st.before[c]).length);
+  });
+
+  test('watch-lap races show a pace but never set a pace PB', () => {
+    const watch = raceFile({ slug: 'w', date: '2026-03-28T09:00:00Z', title: 'Olympia', division: 'men_open', label: 'Open Men', total: 5027, run: 300, stn: 280, roxzone: 0, event: 'London Olympia' });
+    watch.race.splitSource = 'description';
+    const official = raceFile({ slug: 'o', date: '2026-10-28T09:00:00Z', title: 'Birmingham', division: 'men_open', label: 'Open Men', total: 5382, run: 330, stn: 280, roxzone: 444 });
+    const h = buildHyroxHistory([watch, official]);
+    assert.equal(buildRaceView(watch, h)?.pace, `${clock(2400 / 8.7)}/km`);
+    assert.equal(h.bySlug.get('w')?.pacePbs.size, 0);
+    const v = buildRaceView(official, h);
+    assert.equal(v?.paceDelta, '', 'nothing to compare against yet');
+    assert.ok(h.bySlug.get('o')?.pacePbs.has('pace'));
+  });
+
+  test('the venue lap table: Olympia\'s first and last laps are longer, keyed by event month', () => {
+    const f = raceFile({ slug: 'oly', date: '2026-03-28T11:40:00Z', title: 'Olympia', division: 'men_open', label: 'Open Men', total: 5027, run: 330, stn: 250, roxzone: 369, event: 'London Olympia' });
+    const p = effectivePaces(f.race, '2026-03-28T11:40:00Z');
+    assert.equal(p?.layout, 'laps');
+    assert.ok(p.distances.run_8 > p.distances.run_1 && p.distances.run_1 > p.distances.run_2);
+    for (const laps of Object.values(RUN_LAPS)) assert.ok(laps.length === 8 && laps.reduce((t, m) => t + m, 0) < 8700, 'laps leave room for the Roxzone');
+    // Another Olympia (another month) is not assumed to share the layout.
+    assert.equal(effectivePaces(f.race, '2027-05-01T09:00:00Z')?.layout, 'equal');
+  });
+
+  test('a race without eight timed runs has no pace', () => {
+    const f = raceFile({ slug: 'c', date: '2026-01-01T09:00:00Z', title: 'C', division: 'men_open', label: 'Open Men', total: 5000, run: 300, stn: 240 });
+    f.race.segments = f.race.segments.filter((s) => s.key !== 'run_8');
+    assert.equal(effectivePaces(f.race, '2026-01-01'), null);
+    assert.equal(buildRaceView(f, buildHyroxHistory([f]))?.pace, '');
+  });
+});

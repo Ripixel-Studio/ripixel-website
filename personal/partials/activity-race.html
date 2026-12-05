@@ -19,6 +19,12 @@
         <div class="act-race__vs-l">vs PB {{totalPbTime}}{{#if totalPbTitle}} · <a href="{{totalPbUrl}}">{{totalPbTitle}}</a>{{/if}}</div>
       </div>
       {{/if}}
+      {{#if pace}}
+      <div class="act-race__vs act-race__vs--pace{{#if paceTone}} act-race__vs--{{paceTone}}{{/if}}">
+        <div class="act-race__vs-n">{{pace}}</div>
+        <div class="act-race__vs-l">effective pace{{#if isPacePB}} · <b class="act-race__pb">★ PB</b>{{/if}}{{#if paceDelta}} · {{paceDelta}} vs {{pacePbTime}}{{#if pacePbTitle}} · <a href="{{pacePbUrl}}">{{pacePbTitle}}</a>{{/if}}{{/if}}</div>
+      </div>
+      {{/if}}
       {{#each ranks}}
       <div class="act-race__rank"><div class="act-race__rank-n">{{value}}</div><div class="act-race__rank-l">{{label}}</div></div>
       {{/each}}
@@ -29,6 +35,7 @@
       <span><i class="act-race__key act-race__key--stn"></i> station</span>
       {{#if hasHr}}<span>♡ avg / max bpm</span>{{/if}}
       {{#if hasDeltas}}<span>Δ vs PB before this race</span>{{/if}}
+      {{#if hasPace}}<span>/km effective pace · Δ vs pace PB</span>{{/if}}
     </div>
 
     <ol class="act-race__rows">
@@ -39,6 +46,7 @@
         <span class="act-race__track"><span class="act-race__bar" style="width: {{pct}}%"><span class="act-race__dur">{{duration}}</span></span></span>
         <span class="act-race__hr">{{#if avgHr}}♡ {{avgHr}}<small>/{{maxHr}}</small>{{/if}}</span>
         <span class="act-race__delta act-race__delta--{{deltaTone}}">{{delta}}</span>
+        <span class="act-race__pace">{{#if pace}}<span>{{pace}}{{#if isPacePB}} <b class="act-race__pb">PB</b>{{/if}}</span>{{#if paceDelta}}<small class="act-race__delta--{{paceTone}}">{{paceDelta}}</small>{{/if}}{{/if}}</span>
       </li>
       {{/each}}
     </ol>
