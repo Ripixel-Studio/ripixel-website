@@ -47,6 +47,91 @@ export function deltaClock(d) {
   return `${v > 0 ? '+' : '−'}${body}`;
 }
 
+// ---------------------------------------------------------------------------
+// Effective run pace: runs at different venues are not the same length
+
+/**
+ * A Hyrox is 8.7 km on foot in all: eight runs plus the Roxzone (the transitions in
+ * and out of each station). ROXFIT's "Average pace" is the same sum, (running +
+ * Roxzone) / 8.7 km. How that 8.7 km splits between run laps and Roxzone is the
+ * venue's layout, so raw run times do not compare across venues: ExCeL's laps were
+ * short and its Roxzone huge, Olympia's first and last laps were longer than the rest.
+ */
+export const HYROX_DISTANCE_M = 8700;
+export const HYROX_RUNS = 8;
+
+/**
+ * Run lap lengths in metres (run 1 … run 8) for layouts whose runs are not all the
+ * same length, keyed by slugify(event) + "-YYYY" (a venue re-lays its floor each
+ * year) or, for a layout that never changes, slugify(event) alone. Only the
+ * differences between laps matter: with eight equal laps every run's effective
+ * distance is 8700 / 8 = 1087.5 m whatever the lap length, so a venue that is not
+ * listed needs nothing.
+ * @type {Record<string, number[]>}
+ */
+export const RUN_LAPS = {};
+
+/**
+ * The run laps for a race, or null for eight equal laps.
+ * @param {any} race
+ * @param {string} date  ISO start
+ */
+export function runLapsFor(race, date) {
+  const key = slugify(race?.event);
+  if (!key) return null;
+  const laps = RUN_LAPS[`${key}-${String(date).slice(0, 4)}`] ?? RUN_LAPS[key];
+  return Array.isArray(laps) && laps.length === HYROX_RUNS && laps.every((m) => m > 0) ? laps : null;
+}
+
+/**
+ * Effective pace (seconds per km) for the race and for each run: each run carries an
+ * equal share of the Roxzone, in distance (8700 m less the laps, over eight) and in
+ * time (the Roxzone total over eight), so
+ *
+ *   pace_i = (run_i + roxzone / 8) / (lap_i + (8700 − Σlaps) / 8)
+ *   overall = (running + roxzone) / 8.7 km
+ *
+ * With watch laps (no separate Roxzone) the transitions are already inside the laps,
+ * so the run time stands alone. Null when the race lacks eight timed runs.
+ * @param {any} race
+ * @param {string} date
+ * @returns {{ overall: number, runs: Record<string, number>, distances: Record<string, number>, layout: 'equal'|'laps', roxzoneSplit: boolean } | null}
+ */
+export function effectivePaces(race, date) {
+  const runs = (race?.segments || []).filter((s) => s?.isRun && /^run_[1-8]$/.test(s.key) && num(s.durationSeconds) > 0);
+  if (runs.length !== HYROX_RUNS) return null;
+  const laps = runLapsFor(race, date);
+  const roxDist = laps ? HYROX_DISTANCE_M - laps.reduce((t, m) => t + m, 0) : 0;
+  const roxShare = num(race.roxzoneSeconds) / HYROX_RUNS;
+  /** @type {Record<string, number>} */
+  const out = {};
+  /** @type {Record<string, number>} */
+  const distances = {};
+  let running = 0;
+  for (const s of runs) {
+    const i = Number(s.key.slice(4)) - 1;
+    const metres = laps ? laps[i] + roxDist / HYROX_RUNS : HYROX_DISTANCE_M / HYROX_RUNS;
+    distances[s.key] = metres;
+    out[s.key] = (s.durationSeconds + roxShare) / (metres / 1000);
+    running += s.durationSeconds;
+  }
+  return {
+    overall: (running + num(race.roxzoneSeconds)) / (HYROX_DISTANCE_M / 1000),
+    runs: out, distances, layout: laps ? 'laps' : 'equal', roxzoneSplit: num(race.roxzoneSeconds) > 0,
+  };
+}
+
+/** Seconds per km → "5:31/km". @param {number} s */
+export function paceClock(s) {
+  return num(s) > 0 ? `${clock(s)}/km` : '';
+}
+
+/** The pace categories one race contributes: pace (overall) and run_N. @param {any} race @param {string} date */
+export function paceValues(race, date) {
+  const p = effectivePaces(race, date);
+  return p ? { pace: p.overall, ...p.runs } : {};
+}
+
 /**
  * The export's race, or null when the file has none usable.
  * @param {any} file
@@ -89,8 +174,8 @@ function titleOf(file) {
 /**
  * @typedef {{ seconds: number, slug: string, title: string, date: string, splitSource: string }} Best
  * @typedef {{ slug: string, date: string, title: string, event: string, total: number, isPB: boolean, isFirst: boolean }} DivisionRace
- * @typedef {{ key: string, label: string, races: DivisionRace[], best: Record<string, Best> }} DivisionHistory
- * @typedef {{ division: { key: string, label: string }, values: Record<string, number>, before: Record<string, Best>, pbs: Set<string>, isFirst: boolean, isSimulation: boolean }} RaceStanding
+ * @typedef {{ key: string, label: string, races: DivisionRace[], best: Record<string, Best>, bestPace: Record<string, Best> }} DivisionHistory
+ * @typedef {{ division: { key: string, label: string }, values: Record<string, number>, before: Record<string, Best>, pbs: Set<string>, paces: Record<string, number>, paceBefore: Record<string, Best>, pacePbs: Set<string>, isFirst: boolean, isSimulation: boolean }} RaceStanding
  * @typedef {{ slug: string, url: string, title: string, date: string, total: string, totalSeconds: number, divisionKey: string, divisionLabel: string, isSimulation: boolean, isPB: boolean, file: any }} RaceInfo
  * @typedef {{ divisions: DivisionHistory[], byDivision: Map<string, DivisionHistory>, bySlug: Map<string, RaceStanding>, races: Map<string, RaceInfo>, events: EventGroup[], eventBySlug: Map<string, EventGroup> }} HyroxHistory
  * @typedef {{ slug: string, name: string, start: string, end: string, slugs: string[] }} EventGroup
@@ -116,24 +201,34 @@ export function buildHyroxHistory(activities) {
     const race = r.race;
     const div = race.division;
     const values = raceValues(race);
+    const paces = paceValues(race, r.date);
     if (race.isSimulation || !div?.key) {
       // Splits still render; compared against the division's PBs as they stood, never counted.
       const hist = div?.key ? byDivision.get(div.key) : undefined;
-      bySlug.set(r.slug, { division: div ? { key: div.key, label: div.label } : { key: '', label: '' }, values, before: hist ? { ...hist.best } : {}, pbs: new Set(), isFirst: false, isSimulation: !!race.isSimulation });
+      bySlug.set(r.slug, { division: div ? { key: div.key, label: div.label } : { key: '', label: '' }, values, before: hist ? { ...hist.best } : {}, pbs: new Set(), paces, paceBefore: hist ? { ...hist.bestPace } : {}, pacePbs: new Set(), isFirst: false, isSimulation: !!race.isSimulation });
       continue;
     }
     let hist = byDivision.get(div.key);
     if (!hist) {
-      hist = { key: div.key, label: div.label, races: [], best: {} };
+      hist = { key: div.key, label: div.label, races: [], best: {}, bestPace: {} };
       byDivision.set(div.key, hist);
     }
     const before = { ...hist.best };
+    const paceBefore = { ...hist.bestPace };
     const isFirst = hist.races.length === 0;
     const pbs = new Set();
     for (const [cat, secs] of Object.entries(values)) {
       if (!before[cat] || secs < before[cat].seconds) pbs.add(cat);
     }
-    bySlug.set(r.slug, { division: { key: div.key, label: div.label }, values, before, pbs, isFirst, isSimulation: false });
+    // Pace PBs are their own track: they never count towards the race's PB tally. Only
+    // official splits set one: watch laps put an unknown part of the Roxzone inside the
+    // station laps, so their run + Roxzone sum is short and the pace reads too fast.
+    const pacePbs = new Set();
+    for (const [cat, secs] of Object.entries(race.splitSource === 'official' ? paces : {})) {
+      if (!paceBefore[cat] || secs < paceBefore[cat].seconds) pacePbs.add(cat);
+    }
+    for (const cat of pacePbs) hist.bestPace[cat] = { seconds: paces[cat], slug: r.slug, title: r.title, date: r.date, splitSource: String(race.splitSource || '') };
+    bySlug.set(r.slug, { division: { key: div.key, label: div.label }, values, before, pbs, paces, paceBefore, pacePbs, isFirst, isSimulation: false });
     hist.races.push({ slug: r.slug, date: r.date, title: r.title, event: String(race.event || ''), total: num(race.totalSeconds), isPB: pbs.has('total_time'), isFirst });
     for (const cat of pbs) hist.best[cat] = { seconds: values[cat], slug: r.slug, title: r.title, date: r.date, splitSource: String(race.splitSource || '') };
   }
@@ -256,8 +351,16 @@ export function buildRaceView(file, history, opts = {}) {
   const hrMax = race.segments.reduce((m, s) => Math.max(m, num(s.maxHr)), 0);
   const hasDeltas = Object.keys(before).length > 0;
   const sourcesDiffer = new Set();
+  const date = startOf(file);
+  const eff = effectivePaces(race, date);
+  const paceBefore = standing?.paceBefore ?? {};
+  /** @param {number} d */
+  const tone = (d) => (d < 0 ? 'gain' : d > 0 ? 'loss' : 'even');
 
   const rows = race.segments.map((s) => {
+    const pace = eff?.runs[s.key] ?? 0;
+    const pacePb = pace ? paceBefore[s.key] : undefined;
+    const paceD = pacePb ? Math.round(pace) - Math.round(pacePb.seconds) : 0;
     const pb = before[s.key];
     const d = pb ? num(s.durationSeconds) - pb.seconds : 0;
     const isPB = counts && !!pb && !!standing?.pbs.has(s.key);
@@ -276,10 +379,16 @@ export function buildRaceView(file, history, opts = {}) {
       deltaTone: !pb ? '' : d < 0 ? 'gain' : d > 0 ? 'loss' : 'even',
       pbTime: pb ? clock(pb.seconds) : '',
       isPB,
+      pace: paceClock(pace),
+      paceDelta: pacePb ? `${deltaClock(paceD)}/km` : '',
+      paceTone: pacePb ? tone(paceD) : '',
+      isPacePB: counts && !!pacePb && !!standing?.pacePbs.has(s.key),
       tooltip: [
         `${s.label}: ${clock(s.durationSeconds)}`,
+        pace ? `effective pace ${paceClock(pace)} over ${Math.round(eff?.distances[s.key] ?? 0)} m incl. Roxzone share` : '',
         num(s.avgHr) > 0 ? `avg ${Math.round(s.avgHr)} bpm, max ${Math.round(s.maxHr)} bpm` : '',
         pb ? `PB before this race ${clock(pb.seconds)} (${pb.title}) · ${deltaClock(d)}` : '',
+        pacePb ? `pace PB before this race ${paceClock(pacePb.seconds)} (${pacePb.title}) · ${deltaClock(paceD)}/km` : '',
       ].filter(Boolean).join(' · '),
     };
   });
@@ -307,6 +416,14 @@ export function buildRaceView(file, history, opts = {}) {
   if (sourcesDiffer.size) {
     notes.push(`PB splits from ${[...sourcesDiffer].join(', ')} are watch laps that include transition time; today's are mat-to-mat, so station deltas flatter today a little.`);
   }
+  if (eff) {
+    const how = eff.layout === 'laps'
+      ? 'this venue\'s own run lap lengths, with the rest of the 8.7 km'
+      : 'eight equal laps, so each run plus its share of the Roxzone is 1,087.5 m';
+    notes.push(eff.roxzoneSplit
+      ? `Pace is effective pace: a Hyrox is 8.7 km on foot, runs plus Roxzone, split by ${how} — each run carries an eighth of the Roxzone time. It compares venues whose laps and Roxzones differ in length.`
+      : `Pace is effective pace over 8.7 km (${how.replace(/, with the rest.*$/, '')}). These are watch laps, so some of the Roxzone sits inside the station laps and the pace reads a little fast; it never sets a pace PB.`);
+  }
   if (standing?.isSimulation) notes.push('A simulation: shown against the PBs of the time, but it never counts as one.');
 
   return {
@@ -323,6 +440,14 @@ export function buildRaceView(file, history, opts = {}) {
     isFirst: counts && !!standing?.isFirst,
     // A first race in a division is that division's PB on the day (F5.5).
     firstLabel: counts && standing?.isFirst ? `PB — first ${race.division?.label || 'race'}` : '',
+    pace: paceClock(eff?.overall ?? 0),
+    paceDelta: eff && paceBefore.pace ? `${deltaClock(Math.round(eff.overall) - Math.round(paceBefore.pace.seconds))}/km` : '',
+    paceTone: eff && paceBefore.pace ? tone(Math.round(eff.overall) - Math.round(paceBefore.pace.seconds)) : '',
+    pacePbTime: eff && paceBefore.pace ? paceClock(paceBefore.pace.seconds) : '',
+    pacePbTitle: eff && paceBefore.pace ? paceBefore.pace.title : '',
+    pacePbUrl: eff && paceBefore.pace ? `/life/activity/${paceBefore.pace.slug}` : '',
+    isPacePB: counts && !!eff && !!paceBefore.pace && !!standing?.pacePbs.has('pace'),
+    hasPace: !!eff,
     runs: clock(race.runSeconds),
     stations: clock(race.stationSeconds),
     roxzone: clock(race.roxzoneSeconds),
