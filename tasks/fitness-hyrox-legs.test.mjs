@@ -2,11 +2,9 @@
 // Run with `npm test` (node:test, no extra dependencies).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
-import { raceTrace, raceHeart, raceLegs, legRanks, legPhotos, LEG_PHOTO_DIR } from './fitness-hyrox-legs.mjs';
+import { raceTrace, raceHeart, raceLegs, legRanks, legMedia } from './fitness-hyrox-legs.mjs';
+import { validateLegMedia } from './fitness-fetch.mjs';
 import { buildHyroxHistory, buildRaceView } from './fitness-hyrox.mjs';
 import { buildActivityView } from './fitness-activity-views.mjs';
 
@@ -86,15 +84,18 @@ test('raceLegs: one card per leg, pace first for runs, PB venue by event name, H
   const standing = history.bySlug.get('excel');
   const legs = raceLegs({
     race: newer.race, rows: view.rows, standing, counts: true, trace: raceTrace(newer.race, {}), maxHr: 190,
-    photos: { skierg: '/hyrox-legs/excel/skierg.jpg' }, ranks: legRanks(history, 'excel'), divisionLabel: "Open Men's Solo",
+    media: { skierg: { type: 'image', url: 'https://storage.googleapis.com/b/site/james/hyrox-legs/a.jpg' }, run_2: { type: 'video', url: 'https://storage.googleapis.com/b/v.mp4', poster: 'https://storage.googleapis.com/b/p.jpg' } }, ranks: legRanks(history, 'excel'), divisionLabel: "Open Men's Solo",
     whereOf: (s) => String(history.races.get(s)?.file?.race?.event || ''),
   });
   assert.equal(legs.length, 16);
   const [run1, ski] = legs;
   assert.equal(run1.kicker, 'run 1 of 8');
   assert.equal(ski.kicker, 'station 1 of 8');
-  assert.equal(ski.photo, '/hyrox-legs/excel/skierg.jpg');
+  assert.equal(ski.photo, 'https://storage.googleapis.com/b/site/james/hyrox-legs/a.jpg');
+  assert.equal(ski.video, null);
   assert.equal(run1.photo, '');
+  assert.deepEqual(legs[2].video, { url: 'https://storage.googleapis.com/b/v.mp4', poster: 'https://storage.googleapis.com/b/p.jpg' });
+  assert.equal(legs[2].photo, '');
   // Run 1: 260 vs 280 → a PB on the clock, 1st of 2.
   assert.equal(run1.isPB, true);
   assert.equal(run1.rank, '1st of 2');
@@ -136,20 +137,31 @@ test('legRanks only counts races in the division up to this one', () => {
   assert.deepEqual(legRanks(history, 'nope'), {});
 });
 
-test('legPhotos finds his pictures by leg key, ignoring anything else', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'legs-'));
-  const dir = path.join(root, LEG_PHOTO_DIR, 'excel');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const f of ['skierg.jpg', 'run_3.webp', 'notes.txt', 'Bad Name.jpg']) fs.writeFileSync(path.join(dir, f), 'x');
-  assert.deepEqual(legPhotos('excel', root), { run_3: '/hyrox-legs/excel/run_3.webp', skierg: '/hyrox-legs/excel/skierg.jpg' });
-  assert.deepEqual(legPhotos('missing', root), {});
-  assert.deepEqual(legPhotos('../etc', root), {});
+test('hyrox-legs.json: validated, bad entries dropped, looked up by race', () => {
+  const U = 'https://storage.googleapis.com/fitglue-server-prod-showcase-assets/site/james/hyrox-legs/';
+  const doc = validateLegMedia({ schemaVersion: 1, races: {
+    excel: { legs: {
+      skierg: { type: 'image', url: `${U}aa.jpg`, w: 1000, h: 750 },
+      run_3: { type: 'video', url: `${U}bb.mp4`, poster: `${U}bb.jpg` },
+      run_4: { type: 'video', url: `${U}cc.mp4` },              // no poster
+      'Bad Key': { type: 'image', url: `${U}dd.jpg` },
+      rowing: { type: 'image', url: 'http://evil.example/x.jpg' },
+    } },
+    '../etc': { legs: { skierg: { type: 'image', url: `${U}ee.jpg` } } },
+  } });
+  assert.deepEqual(Object.keys(doc.races), ['excel']);
+  assert.deepEqual(Object.keys(doc.races.excel.legs).sort(), ['run_3', 'skierg']);
+  assert.deepEqual(doc.races.excel.legs.skierg, { type: 'image', url: `${U}aa.jpg`, w: 1000, h: 750 });
+  assert.equal(validateLegMedia({ races: {} }), null);
+  assert.equal(legMedia(doc, 'excel').run_3.type, 'video');
+  assert.deepEqual(legMedia(doc, 'olympia'), {});
+  assert.deepEqual(legMedia(null, 'excel'), {});
 });
 
 test('the activity page carries legs for a race, and the heart card drops its own chart', () => {
   const history = buildHyroxHistory([older, newer]);
   const file = { ...newer, series: { heartRate: [150, 160, 170], elapsedS: [0, 2000, 4000] } };
-  const { act } = buildActivityView(file, {}, { hyrox: history, maxHr: 190, legPhotos: {} });
+  const { act } = buildActivityView(file, {}, { hyrox: history, maxHr: 190, legMedia: null });
   assert.ok(act.legs);
   assert.equal(act.legs.cards.length, 16);
   assert.ok(act.legs.heart);

@@ -24,7 +24,7 @@ import { FITNESS_CARD } from './og-cards.mjs';
 import { athleteWords } from './fitness-words.mjs';
 import { lineChart, niceTicks, formatTick } from './chart-axes.mjs';
 import { buildHyroxHistory, buildRaceView, pbChase, eventUrl } from './fitness-hyrox.mjs';
-import { raceTrace, raceHeart, raceLegs, legRanks, legPhotos } from './fitness-hyrox-legs.mjs';
+import { raceTrace, raceHeart, raceLegs, legRanks, legMedia } from './fitness-hyrox-legs.mjs';
 import { themeOf } from './fitness-theme.mjs';
 import { calorieFigure } from './fitness-calories.mjs';
 import { orientationOf } from './fitness-photo-dims.mjs';
@@ -644,7 +644,7 @@ export function heroLayout(dims) {
  * @param {any} index    `fitnessIndex`
  * @param {{ siteUrl?: string, ogCard?: string, share?: any, hyrox?: import('./fitness-hyrox.mjs').HyroxHistory|null,
  *   photoDims?: Record<string, { w: number, h: number }>, activityHistory?: import('./fitness-activity-kinds.mjs').ActivityHistory|null, maxHr?: number,
- *   legPhotos?: Record<string, string> }} [opts]
+ *   legMedia?: any }} [opts]  `legMedia` is hyrox-legs.json (fitnessFetch's hyroxLegMedia).
  *   `ogCard` is the rendered OG card URL from tasks/fitness-og-images.mjs; when set it is the og:image,
  *   else first photo → section card. `hyrox` is buildHyroxHistory(fitnessActivities), for PBs
  *   per division, race weekends and the PB chase. `photoDims` (fitnessPhotoDims) lays the hero out by the
@@ -856,7 +856,7 @@ export function buildActivityView(file, index, opts = {}) {
         heart: raceChart,
         cards: raceLegs({
           race: file.race, rows: race.rows, standing, counts: !!standing && !standing.isSimulation && !!divisionKey,
-          trace, maxHr: opts.maxHr ?? DEFAULT_MAX_HR, photos: opts.legPhotos ?? legPhotos(slug), ranks: legRanks(hyrox, slug),
+          trace, maxHr: opts.maxHr ?? DEFAULT_MAX_HR, media: legMedia(opts.legMedia, slug), ranks: legRanks(hyrox, slug),
           divisionLabel: race.divisionLabel,
           whereOf: (/** @type {string} */ s) => String(hyrox?.races.get(s)?.file?.race?.event || ''),
         }),
@@ -973,7 +973,7 @@ export function fitnessActivityViewsTask() {
         }
         const ogCard = g.fitnessOgImages?.activity?.[String(slug)];
         const share = g.fitnessShareCards?.activity?.[String(slug)];
-        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, share, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr }));
+        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, share, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr, legMedia: g.hyroxLegMedia }));
       }
       const kinds = pages.reduce((/** @type {Record<string, number>} */ m, p) => ({ ...m, [p.act.kind]: (m[p.act.kind] ?? 0) + 1 }), {});
       ctx.logger.info(`Activity views: ${pages.length} of ${activities.length} (${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}; max HR ${maxHr})`);

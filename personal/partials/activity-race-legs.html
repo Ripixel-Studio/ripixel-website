@@ -1,5 +1,5 @@
 {{!-- A Hyrox race, leg by leg: the heart rate with every run and station laid under the
-     line, then a card per run and station (his picture when there is one, time vs the PB
+     line, then a card per run and station (his picture or clip when there is one, time vs the PB
      that stood before, effective pace, rank in the division, the leg's own heart trace by
      zone, and a few words). Context: `legs` (tasks/fitness-hyrox-legs.mjs). --}}
 <section class="act-sec act-legs" aria-labelledby="act-legs">
@@ -33,9 +33,9 @@
 
   <ol class="act-legs__list">
     {{#each cards}}
-    <li class="act-leg{{#if isRun}} act-leg--run{{else}} act-leg--stn{{/if}}{{#if photo}} act-leg--photo{{/if}}" id="leg-{{key}}">
+    <li class="act-leg{{#if isRun}} act-leg--run{{else}} act-leg--stn{{/if}}{{#if photo}} act-leg--photo{{/if}}{{#if video}} act-leg--photo{{/if}}" id="leg-{{key}}">
       <div class="act-leg__pic">
-        {{#if photo}}<img src="{{photo}}" alt="{{label}}" loading="lazy" decoding="async">{{else}}<span class="act-leg__glyph" aria-hidden="true">{{icon}}</span>{{/if}}
+        {{#if video}}<video src="{{video.url}}" poster="{{video.poster}}" preload="none" muted playsinline controls aria-label="{{label}}"></video>{{else}}{{#if photo}}<img src="{{photo}}" alt="{{label}}" loading="lazy" decoding="async">{{else}}<span class="act-leg__glyph" aria-hidden="true">{{icon}}</span>{{/if}}{{/if}}
         <span class="act-leg__n">{{n}}</span>
       </div>
       <div class="act-leg__body">

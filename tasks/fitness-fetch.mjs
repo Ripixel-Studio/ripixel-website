@@ -32,6 +32,8 @@
  *                       hand-written list
  *   lifeIndex           the validated life/index.json or null (optional, like events)
  *   lifeHeatmap         the validated life/heatmap.json or null
+ *   hyroxLegMedia       the validated hyrox-legs.json (his pictures per Hyrox run and station, written by
+ *                       the box from the Needs-you card) or null
  *   lifePeriods         { [roundup key]: validated life/period doc }; {} when there are none
  *   fitnessUnavailable  boolean
  *   fitnessSource       'live' | 'cache' | 'fixtures' | 'none'
@@ -78,6 +80,7 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/;
  * @property {any|null} events
  * @property {any|null} lifeIndex
  * @property {any|null} lifeHeatmap
+ * @property {any|null} hyroxLegMedia
  * @property {Record<string, any>} lifePeriods
  * @property {Source|'none'} source
  * @property {boolean} unavailable
@@ -192,6 +195,37 @@ export function validateHeatmap(doc, logger = silentLogger) {
   return null;
 }
 
+const MEDIA_URL = /^https:\/\/storage\.googleapis\.com\/[\w.-]+\/[\w./-]+\.(jpe?g|png|webp|mp4)$/;
+
+/**
+ * hyrox-legs.json is optional: {schemaVersion: 1, races: {slug: {legs: {key: media}}}}, media
+ * {type: 'image'|'video', url, poster?, w?, h?}. Entries with a bad slug, key or URL are dropped
+ * (the URLs are the box's own, in the showcase bucket); a wrong shape counts as absent.
+ * @param {any} doc @param {Logger} [logger]
+ */
+export function validateLegMedia(doc, logger = silentLogger) {
+  if (!doc || typeof doc !== 'object' || doc.schemaVersion !== 1 || !doc.races || typeof doc.races !== 'object') {
+    logger.warn('hyrox-legs.json ignored: expected schemaVersion 1 and a races object');
+    return null;
+  }
+  /** @type {Record<string, { legs: Record<string, any> }>} */
+  const races = {};
+  for (const [slug, r] of Object.entries(doc.races)) {
+    if (!/^[\w-]+$/.test(slug) || !r || typeof r !== 'object' || !r.legs || typeof r.legs !== 'object') continue;
+    /** @type {Record<string, any>} */
+    const legs = {};
+    for (const [key, m] of Object.entries(r.legs)) {
+      if (!/^[a-z0-9_]+$/.test(key) || !m || typeof m !== 'object' || !MEDIA_URL.test(String(m.url))) continue;
+      const type = m.type === 'video' ? 'video' : 'image';
+      if (type === 'video' && !MEDIA_URL.test(String(m.poster))) continue;
+      legs[key] = { type, url: m.url, ...(type === 'video' ? { poster: m.poster } : {}),
+        ...(Number.isFinite(m.w) && Number.isFinite(m.h) ? { w: m.w, h: m.h } : {}) };
+    }
+    if (Object.keys(legs).length) races[slug] = { legs };
+  }
+  return { schemaVersion: 1, races };
+}
+
 /**
  * life/period/<key>.json is optional: schemaVersion 1 and a `key` equal to the file name, else dropped.
  * @param {any} doc @param {string} key @param {Logger} [logger]
@@ -258,7 +292,7 @@ async function pool(items, limit, fn) {
 // Readers. Each returns { index, activityFiles, roundupFiles } or throws when
 // the source is unusable (no index). Missing individual files are skipped.
 
-/** @typedef {{ index: any, activityFiles: Map<string, any>, roundupFiles: Map<string, any>, events: any|null, lifeIndex?: any|null, lifeHeatmap?: any|null, lifePeriods?: Record<string, any> }} RawSet */
+/** @typedef {{ index: any, activityFiles: Map<string, any>, roundupFiles: Map<string, any>, events: any|null, lifeIndex?: any|null, lifeHeatmap?: any|null, lifePeriods?: Record<string, any>, hyroxLegMedia?: any|null }} RawSet */
 
 /**
  * @param {string} dir
@@ -297,7 +331,8 @@ export async function readFromDir(dir, logger = silentLogger) {
     const doc = await readOptional(path.join(dir, 'life', 'period', `${id}.json`), (d, l) => validatePeriod(d, id, l), logger);
     if (doc) lifePeriods[id] = doc;
   }
-  return { index, activityFiles, roundupFiles, events, lifeIndex, lifeHeatmap, lifePeriods };
+  const hyroxLegMedia = await readOptional(path.join(dir, 'hyrox-legs.json'), validateLegMedia, logger);
+  return { index, activityFiles, roundupFiles, events, lifeIndex, lifeHeatmap, lifePeriods, hyroxLegMedia };
 }
 
 /**
@@ -452,6 +487,8 @@ export async function readLive(opts) {
   const lifeIndex = lifeRaw === undefined ? null : validateLife(lifeRaw, logger);
   const heatRaw = await getFileLenient('life/heatmap.json');
   const lifeHeatmap = heatRaw === undefined ? null : validateHeatmap(heatRaw, logger);
+  const legRaw = await getFileLenient('hyrox-legs.json', true);
+  const hyroxLegMedia = legRaw === undefined ? null : validateLegMedia(legRaw, logger);
 
   const activityFiles = new Map();
   const roundupFiles = new Map();
@@ -491,7 +528,7 @@ export async function readLive(opts) {
   logger.debug(
     `live: ${stats.fetched} fetched, ${stats.reused} reused from cache, ${stats.failed} failed`,
   );
-  return { index, activityFiles, roundupFiles, events, lifeIndex, lifeHeatmap, lifePeriods, ...stats };
+  return { index, activityFiles, roundupFiles, events, lifeIndex, lifeHeatmap, lifePeriods, hyroxLegMedia, ...stats };
 }
 
 // ---------------------------------------------------------------------------
@@ -509,7 +546,7 @@ function ts(iso) {
  * @param {RawSet} raw
  */
 export function assemble(raw) {
-  const { index, activityFiles, roundupFiles, events = null, lifeIndex = null, lifeHeatmap = null, lifePeriods = {} } = raw;
+  const { index, activityFiles, roundupFiles, events = null, lifeIndex = null, lifeHeatmap = null, lifePeriods = {}, hyroxLegMedia = null } = raw;
   const activities = [];
   for (const entry of index.activities) {
     const file = entry && activityFiles.get(entry.slug);
@@ -537,7 +574,7 @@ export function assemble(raw) {
       ts(b.roundup?.periodStart) - ts(a.roundup?.periodStart),
   );
 
-  return { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods };
+  return { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods, hyroxLegMedia };
 }
 
 /** @param {unknown} e */
@@ -572,8 +609,8 @@ export async function loadFitnessData(options = {}) {
       }
       else if (source === 'cache') raw = await readFromDir(opts.cacheDir, logger);
       else raw = await readFromDir(opts.fixturesDir, logger);
-      const { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods } = assemble(raw);
-      return { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods, source, unavailable: false, forced: opts.source, notes };
+      const { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods, hyroxLegMedia } = assemble(raw);
+      return { index, activities, roundups, events, lifeIndex, lifeHeatmap, lifePeriods, hyroxLegMedia, source, unavailable: false, forced: opts.source, notes };
     } catch (e) {
       const where =
         source === 'live' ? opts.baseUrl : source === 'cache' ? opts.cacheDir : opts.fixturesDir;
@@ -590,6 +627,7 @@ export async function loadFitnessData(options = {}) {
     lifeIndex: null,
     lifeHeatmap: null,
     lifePeriods: {},
+    hyroxLegMedia: null,
     source: 'none',
     unavailable: true,
     forced: opts.source,
@@ -623,6 +661,7 @@ export function fetchFitnessTask(config = {}) {
           lifeIndex: null,
           lifeHeatmap: null,
           lifePeriods: {},
+          hyroxLegMedia: null,
           source: 'none',
           unavailable: true,
           notes: [errMsg(e)],
@@ -649,6 +688,7 @@ export function fetchFitnessTask(config = {}) {
         fitnessEvents: data.events,
         lifeIndex: data.lifeIndex,
         lifeHeatmap: data.lifeHeatmap,
+        hyroxLegMedia: data.hyroxLegMedia,
         lifePeriods: data.lifePeriods,
         fitnessUnavailable: data.unavailable,
         fitnessSource: data.source,

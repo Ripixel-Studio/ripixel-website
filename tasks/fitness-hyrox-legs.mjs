@@ -10,19 +10,14 @@
  * each 5 s from the session start, read from the full record stream). Older exports
  * without it fall back to the 120-bucket `series`, which is coarse but still lines up.
  *
- * Pictures are his: personal/assets/images/hyrox-legs/<activity slug>/<leg key>.<ext>
- * (run_1 … run_8, skierg, sled_push, sled_pull, burpee_broad_jump, rowing,
- * farmers_carry, sandbag_lunges, wall_balls), served at /hyrox-legs/<slug>/<file>.
+ * Pictures are his, asked for on Jarvis's Needs-you card after each race: the box
+ * re-encodes them into the showcase bucket and lists them in hyrox-legs.json beside the
+ * export (race slug → leg key → { type: image|video, url, poster }).
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import { lineChart } from './chart-axes.mjs';
 import { zoneOf, ZONE_NAMES } from './fitness-activity-kinds.mjs';
 import { clock, deltaClock, shortEvent } from './fitness-hyrox.mjs';
 
-export const LEG_PHOTO_DIR = 'personal/assets/images/hyrox-legs';
-export const LEG_PHOTO_URL = '/hyrox-legs';
-const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
 
 /** Station abbreviations for the chart's band labels. */
 const SHORT = /** @type {Record<string, string>} */ ({
@@ -162,34 +157,22 @@ function legSpark(vals, lo, hi, maxHr) {
 }
 
 /**
- * Per-leg pictures for one race from LEG_PHOTO_DIR/<slug>/: leg key → URL.
+ * His pictures (or clips) for one race's legs, from hyrox-legs.json (fitnessFetch's
+ * `hyroxLegMedia`): leg key → { type: 'image'|'video', url, poster? }.
+ * @param {any} manifest  the validated hyrox-legs.json, or null
  * @param {string} slug
- * @param {string} [root]  repo root (tests)
- * @returns {Record<string, string>}
+ * @returns {Record<string, { type: string, url: string, poster?: string }>}
  */
-export function legPhotos(slug, root = process.cwd()) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  if (!/^[\w-]+$/.test(String(slug))) return out;
-  let files = [];
-  try {
-    files = fs.readdirSync(path.join(root, LEG_PHOTO_DIR, slug));
-  } catch {
-    return out;
-  }
-  for (const f of files.sort()) {
-    if (!PHOTO_EXT.test(f)) continue;
-    const key = f.replace(PHOTO_EXT, '');
-    if (/^[a-z_0-9]+$/.test(key) && !out[key]) out[key] = `${LEG_PHOTO_URL}/${slug}/${f}`;
-  }
-  return out;
+export function legMedia(manifest, slug) {
+  const legs = manifest?.races?.[slug]?.legs;
+  return legs && typeof legs === 'object' ? legs : {};
 }
 
 /**
  * Every run and station as a card.
  * @param {{
  *   race: any, rows: any[], standing: any, counts: boolean, trace: Trace|null, maxHr: number,
- *   photos?: Record<string, string>, ranks?: Record<string, { pos: number, of: number }>, divisionLabel: string,
+ *   media?: Record<string, { type: string, url: string, poster?: string }>, ranks?: Record<string, { pos: number, of: number }>, divisionLabel: string,
  *   whereOf?: (slug: string) => string,
  * }} ctx  `rows` are buildRaceView's rows (time, deltas, pace); `ranks` where each leg sits
  *   among his races in the division up to this one; `whereOf` names the race a PB came from.
@@ -198,7 +181,7 @@ export function raceLegs(ctx) {
   const { race, rows, standing, counts, trace, maxHr } = ctx;
   const segs = Array.isArray(race?.segments) ? race.segments : [];
   const before = standing?.before ?? {};
-  const photos = ctx.photos ?? {};
+  const media = ctx.media ?? {};
   const ranks = ctx.ranks ?? {};
 
   const legVals = segs.map((s) => (trace ? legWindow(trace, num(s.startOffsetSeconds), num(s.startOffsetSeconds) + num(s.durationSeconds)) : []));
@@ -262,7 +245,8 @@ export function raceLegs(ctx) {
       label: s.label,
       isRun: !!s.isRun,
       icon: row.icon,
-      photo: photos[s.key] || '',
+      photo: media[s.key]?.type === 'image' ? media[s.key].url : '',
+      video: media[s.key]?.type === 'video' ? { url: media[s.key].url, poster: media[s.key].poster || '' } : null,
       duration: row.duration || clock(s.durationSeconds) || '—',
       delta: row.delta || '',
       deltaTone: row.deltaTone || '',
