@@ -1,0 +1,65 @@
+{{!-- A Hyrox race, leg by leg: the heart rate with every run and station laid under the
+     line, then a card per run and station (his picture when there is one, time vs the PB
+     that stood before, effective pace, rank in the division, the leg's own heart trace by
+     zone, and a few words). Context: `legs` (tasks/fitness-hyrox-legs.mjs). --}}
+<section class="act-sec act-legs" aria-labelledby="act-legs">
+  <h2 class="act-h" id="act-legs">leg by <span>leg</span>.</h2>
+  {{#with heart}}
+  <div class="act-card act-legs__heart">
+    <div class="act-card__inner">
+      <figure class="chart act-raceheart">
+        <figcaption class="chart__label">{{chart.label}} <span>{{chart.unit}}</span>, with every run and station under it</figcaption>
+        <div class="chart__plot">
+          <ol class="chart__y" aria-hidden="true">{{#each chart.yTicks}}<li style="top:{{pct}}%">{{label}}</li>{{/each}}</ol>
+          <svg class="chart__svg act-raceheart__svg" viewBox="0 0 {{chart.w}} {{chart.h}}" preserveAspectRatio="none" role="img" aria-label="{{chart.summary}}, with each run and station marked">
+            {{#each bands}}<rect class="act-raceheart__band{{#if isRun}} act-raceheart__band--run{{else}} act-raceheart__band--stn{{/if}}" x="{{x}}%" y="0" width="{{w}}%" height="100%"><title>{{title}}</title></rect>{{/each}}
+            {{#each chart.yTicks}}<line class="chart__grid" x1="0" x2="100%" y1="{{pct}}%" y2="{{pct}}%" vector-effect="non-scaling-stroke"/>{{/each}}
+            <path class="act-raceheart__line" d="{{chart.d}}" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <ol class="act-raceheart__tags" aria-hidden="true">{{#each bands}}{{#if showLabel}}<li class="{{#if isRun}}is-run{{else}}is-stn{{/if}}" style="left:{{mid}}%">{{short}}</li>{{/if}}{{/each}}</ol>
+          <ol class="chart__x" aria-hidden="true">{{#each chart.xTicks}}<li style="left:{{pct}}%">{{label}}</li>{{/each}}</ol>
+        </div>
+        <ul class="act-raceheart__key" aria-hidden="true">
+          <li><i class="act-raceheart__band--run"></i>run</li>
+          <li><i class="act-raceheart__band--stn"></i>station</li>
+          <li><i class="act-raceheart__key-gap"></i>roxzone</li>
+        </ul>
+      </figure>
+      {{#if approx}}<p class="act-note act-note--quiet">Station start times are reconstructed from the splits, so a band's edges can be a few seconds out.</p>{{/if}}
+      {{#if note}}<p class="act-note act-note--quiet">{{note}}</p>{{/if}}
+    </div>
+  </div>
+  {{/with}}
+
+  <ol class="act-legs__list">
+    {{#each cards}}
+    <li class="act-leg{{#if isRun}} act-leg--run{{else}} act-leg--stn{{/if}}{{#if photo}} act-leg--photo{{/if}}" id="leg-{{key}}">
+      <div class="act-leg__pic">
+        {{#if photo}}<img src="{{photo}}" alt="{{label}}" loading="lazy" decoding="async">{{else}}<span class="act-leg__glyph" aria-hidden="true">{{icon}}</span>{{/if}}
+        <span class="act-leg__n">{{n}}</span>
+      </div>
+      <div class="act-leg__body">
+        <div class="act-leg__head">
+          <span class="act-leg__kicker">{{kicker}}</span>
+          <h3 class="act-leg__name">{{label}}{{#if isPB}} <b class="act-leg__pb">★ PB</b>{{/if}}</h3>
+        </div>
+        <div class="act-leg__nums">
+          <div class="act-leg__num act-leg__num--lead"><b>{{duration}}</b><span>time</span></div>
+          {{#if delta}}<div class="act-leg__num act-leg__num--{{deltaTone}}"><b>{{delta}}</b><span>vs PB {{#if pbUrl}}<a href="{{pbUrl}}">{{pbTime}}</a>{{else}}{{pbTime}}{{/if}}</span></div>{{/if}}
+          {{#if pace}}<div class="act-leg__num{{#if paceTone}} act-leg__num--{{paceTone}}{{/if}}"><b>{{pace}}</b><span>eff. pace{{#if isPacePB}} ★ PB{{/if}}{{#if paceDelta}} · {{paceDelta}}{{/if}}</span></div>{{/if}}
+          {{#if avgHr}}<div class="act-leg__num"><b>♡ {{avgHr}}<small>/{{maxHr}}</small></b><span>avg / max bpm</span></div>{{/if}}
+          {{#if rank}}<div class="act-leg__num" title="{{rankTitle}}"><b>{{rank}}</b><span>in division</span></div>{{/if}}
+        </div>
+        {{#if spark}}
+        <svg class="act-leg__spark" viewBox="0 0 {{spark.w}} {{spark.h}}" preserveAspectRatio="none" aria-hidden="true">
+          {{#each spark.bands}}<rect class="act-ribbon__band--z{{zone}}" x="{{x}}" y="0" width="{{w}}" height="{{../spark.h}}"/>{{/each}}
+          <path class="act-leg__spark-line" d="{{spark.d}}" vector-effect="non-scaling-stroke"/>
+        </svg>
+        {{/if}}
+        {{#if words}}<p class="act-leg__words">{{words}}</p>{{/if}}
+      </div>
+    </li>
+    {{/each}}
+  </ol>
+  <ul class="act-ribbon__key act-legs__zkey" aria-hidden="true"><li><i class="act-ribbon__band--z1"></i>Z1 recovery</li><li><i class="act-ribbon__band--z2"></i>Z2 endurance</li><li><i class="act-ribbon__band--z3"></i>Z3 tempo</li><li><i class="act-ribbon__band--z4"></i>Z4 threshold</li><li><i class="act-ribbon__band--z5"></i>Z5 max</li></ul>
+</section>

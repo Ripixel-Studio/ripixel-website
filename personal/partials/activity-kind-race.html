@@ -1,5 +1,5 @@
 {{!-- A Hyrox race leads with its result: the race weekend it belongs to, the day, the
-     runs-against-stations breakdown and the PB chase. Context: `act`. --}}
+     runs-against-stations breakdown, every leg on its own, and the PB chase. Context: `act`. --}}
 {{#if eventLink}}
 <a class="act-eventlink card-link" href="{{eventLink.url}}">
   <span class="act-eventlink__kicker">race weekend · {{eventLink.count}} races · see it all</span>
@@ -16,4 +16,5 @@
 </section>
 {{/if}}
 {{> activity-race race}}
+{{#if legs}}{{> activity-race-legs legs}}{{/if}}
 {{#if chase}}{{> activity-chase chase}}{{/if}}
