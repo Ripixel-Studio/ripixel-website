@@ -24,6 +24,7 @@ import { FITNESS_CARD } from './og-cards.mjs';
 import { athleteWords } from './fitness-words.mjs';
 import { lineChart, niceTicks, formatTick } from './chart-axes.mjs';
 import { buildHyroxHistory, buildRaceView, pbChase, eventUrl } from './fitness-hyrox.mjs';
+import { raceTrace, raceHeart, raceLegs, legRanks, legMedia } from './fitness-hyrox-legs.mjs';
 import { themeOf } from './fitness-theme.mjs';
 import { calorieFigure } from './fitness-calories.mjs';
 import { orientationOf } from './fitness-photo-dims.mjs';
@@ -642,7 +643,8 @@ export function heroLayout(dims) {
  * @param {any} file     an element of `fitnessActivities` (activity file + indexEntry)
  * @param {any} index    `fitnessIndex`
  * @param {{ siteUrl?: string, ogCard?: string, share?: any, hyrox?: import('./fitness-hyrox.mjs').HyroxHistory|null,
- *   photoDims?: Record<string, { w: number, h: number }>, activityHistory?: import('./fitness-activity-kinds.mjs').ActivityHistory|null, maxHr?: number }} [opts]
+ *   photoDims?: Record<string, { w: number, h: number }>, activityHistory?: import('./fitness-activity-kinds.mjs').ActivityHistory|null, maxHr?: number,
+ *   legMedia?: any }} [opts]  `legMedia` is hyrox-legs.json (fitnessFetch's hyroxLegMedia).
  *   `ogCard` is the rendered OG card URL from tasks/fitness-og-images.mjs; when set it is the og:image,
  *   else first photo → section card. `hyrox` is buildHyroxHistory(fitnessActivities), for PBs
  *   per division, race weekends and the PB chase. `photoDims` (fitnessPhotoDims) lays the hero out by the
@@ -765,8 +767,13 @@ export function buildActivityView(file, index, opts = {}) {
   const hrCells = has('HEART_RATE_SUMMARY') && d && num(d.avgBpm) > 0
     ? [cell(d.minBpm, 'bpm', 'min'), cell(d.avgBpm, 'bpm', 'avg', { lead: true }), cell(d.maxBpm, 'bpm', 'max'), ...(num(d.driftBpm) !== 0 ? [cell(`${d.driftBpm > 0 ? '+' : ''}${d.driftBpm}`, 'bpm', 'drift', { warn: !!d.driftWarning })] : [])]
     : [];
-  const heart = kind !== 'class' && kind !== 'mind' && (hrCells.length || hrChart || hrZones)
-    ? { cells: hrCells, chart: hrChart, zones: hrZones, right: hrZones ? `${hrZones.total} min` : '' }
+  // A race draws its heart leg by leg (the stations over the line), so its heart card
+  // keeps the numbers and the zones only.
+  const trace = race ? raceTrace(file?.race, series) : null;
+  const raceChart = race ? raceHeart(file?.race, trace) : null;
+  const heartChart = raceChart ? null : hrChart;
+  const heart = kind !== 'class' && kind !== 'mind' && (hrCells.length || heartChart || hrZones)
+    ? { cells: hrCells, chart: heartChart, zones: hrZones, right: hrZones ? `${hrZones.total} min` : '' }
     : null;
 
   // Kind sections
@@ -842,6 +849,19 @@ export function buildActivityView(file, index, opts = {}) {
   // This race against the PB it was chasing, its own division only, history up to it (F5.5).
   const divisionKey = String(file?.race?.division?.key ?? '');
   const chase = race && hyrox && divisionKey && !race.isSimulation ? pbChase(hyrox, divisionKey, [slug]) : null;
+  // Every run and station as its own card (picture, PB, pace, rank, heart, words).
+  const standing = hyrox?.bySlug.get(slug);
+  const legs = race
+    ? {
+        heart: raceChart,
+        cards: raceLegs({
+          race: file.race, rows: race.rows, standing, counts: !!standing && !standing.isSimulation && !!divisionKey,
+          trace, maxHr: opts.maxHr ?? DEFAULT_MAX_HR, media: legMedia(opts.legMedia, slug), ranks: legRanks(hyrox, slug),
+          divisionLabel: race.divisionLabel,
+          whereOf: (/** @type {string} */ s) => String(hyrox?.races.get(s)?.file?.race?.event || ''),
+        }),
+      }
+    : null;
   const gallery = photos.map((src, i) => ({ src, id: `photo-${i + 1}`, n: i + 1, prev: `#photo-${i === 0 ? photos.length : i}`, next: `#photo-${i + 2 > photos.length ? 1 : i + 2}`, total: photos.length }));
 
   const ogDescription = truncate(description || stripTags(aiSummaryHtml) || `${theme.tagLabel.toLowerCase()} · ${fmtDateShort(startTime)}`, 200);
@@ -894,6 +914,7 @@ export function buildActivityView(file, index, opts = {}) {
       raceDay,
       eventLink,
       chase,
+      legs,
       gallery,
       description,
       aiSummaryHtml,
@@ -952,7 +973,7 @@ export function fitnessActivityViewsTask() {
         }
         const ogCard = g.fitnessOgImages?.activity?.[String(slug)];
         const share = g.fitnessShareCards?.activity?.[String(slug)];
-        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, share, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr }));
+        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, share, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr, legMedia: g.hyroxLegMedia }));
       }
       const kinds = pages.reduce((/** @type {Record<string, number>} */ m, p) => ({ ...m, [p.act.kind]: (m[p.act.kind] ?? 0) + 1 }), {});
       ctx.logger.info(`Activity views: ${pages.length} of ${activities.length} (${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}; max HR ${maxHr})`);

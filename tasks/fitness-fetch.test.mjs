@@ -71,8 +71,9 @@ describe('loadFitnessData', () => {
     assert.equal(r.roundups[0].key, 'week-42-2026');
     assert.equal(r.index.siteSlug, 'james');
 
-    // index + 3 activities + 2 roundups + events.json + life/index.json + life/heatmap.json + 2 period sidecars
-    assert.equal(calls.length, 11);
+    // index + 3 activities + 2 roundups + events.json + life/index.json + life/heatmap.json
+    // + hyrox-legs.json + 2 period sidecars
+    assert.equal(calls.length, 12);
     assert.equal(r.events.events.length, 15);
     assert.equal(r.events.events[2].title, "Hyrox Birmingham - Open Men's Doubles");
     assert.equal(calls[0].url, `${BASE}/index.json`);
@@ -390,7 +391,7 @@ describe('fetchFitnessTask', () => {
     assert.equal(out.fitnessSource, 'fixtures');
   });
 
-  test('returns exactly the nine globals and logs the source', async () => {
+  test('returns exactly the ten globals and logs the source', async () => {
     const task = fetchFitnessTask({ env: { FITNESS_DATA_SOURCE: 'fixtures' }, fixturesDir: FIXTURES, cacheDir });
     /** @type {string[]} */
     const infos = [];
@@ -398,7 +399,7 @@ describe('fetchFitnessTask', () => {
     const out = await task.run(task.config, ctx);
     assert.deepEqual(Object.keys(out).sort(), [
       'fitnessActivities', 'fitnessEvents', 'fitnessIndex', 'fitnessRoundups', 'fitnessSource', 'fitnessUnavailable',
-      'lifeHeatmap', 'lifeIndex', 'lifePeriods',
+      'hyroxLegMedia', 'lifeHeatmap', 'lifeIndex', 'lifePeriods',
     ]);
     assert.ok(out.lifeIndex.sections.watching);
     assert.ok(out.lifeHeatmap.segments.length > 0);
