@@ -58,10 +58,46 @@ describe('/life/sessions', () => {
     assert.deepEqual(s.months.flatMap((m) => m.items).map((c) => c.slug), ['s-0', 's-3']);
     assert.deepEqual(s.filters.map((f) => [f.key, f.count, f.current]).at(-1), ['race', 2, true]);
     assert.equal(s.filters.at(-1).typeClass, 'ss-filter--race');
+    assert.equal(s.filters.at(-1).href, '/life/sessions', 'Race on: the chip turns it off');
     assert.equal(sessionsOutPath(s.href), 'life/sessions/race.html');
     const none = buildSessionPages({ activities: many(4) });
-    assert.ok(!none.some((p) => p.fitnessSessions.filter === 'race'));
+    assert.ok(!none.some((p) => p.fitnessSessions.race));
     assert.ok(!none[0].fitnessSessions.filters.some((f) => f.key === 'race'));
+  });
+
+  test('Race x type: a type, races, a type\'s races and everything are each a page; chips carry the other half', () => {
+    // runs at 0,2,4,6,8 (races 0 and 4); pilates at 1,3,5,7,9 (none races); a ride at 10 that is a race
+    const acts = [...many(10).map((a, i) => ({ ...a, tag: i % 2 === 0 ? 'run' : 'pilates', isRace: i === 0 || i === 4 })),
+      { ...many(11)[10], slug: 'ride', tag: 'ride', isRace: true }];
+    const pages = buildSessionPages({ activities: acts });
+    const at = (href) => pages.find((p) => p.fitnessSessions.href === href)?.fitnessSessions;
+    const slugs = (s) => s.months.flatMap((m) => m.items).map((c) => c.slug);
+
+    const runRace = at('/life/sessions/run/race');
+    assert.ok(runRace, 'a run-races page');
+    assert.deepEqual(slugs(runRace), ['s-0', 's-4']);
+    assert.equal(runRace.shownLabel, '2 run races');
+    assert.equal(runRace.filterLabel, 'Run race');
+    assert.equal(sessionsOutPath(runRace.href), 'life/sessions/run/race.html');
+    assert.equal(at('/life/sessions/ride/race').months.flatMap((m) => m.items).length, 1);
+    assert.ok(!at('/life/sessions/pilates/race'), 'no page for a type with no races');
+
+    // On run races: type chips stay on races; pilates has none, so it is not a link; Race turns off to runs.
+    const chips = Object.fromEntries(runRace.filters.map((f) => [f.key, f]));
+    assert.deepEqual([chips.all.href, chips.all.count, chips.all.current], ['/life/sessions/race', 3, false]);
+    assert.deepEqual([chips.run.href, chips.run.count, chips.run.current], ['/life/sessions/run/race', 2, true]);
+    assert.deepEqual([chips.pilates.href, chips.pilates.count], [null, 0]);
+    assert.deepEqual([chips.race.href, chips.race.count, chips.race.current], ['/life/sessions/run', 2, true]);
+
+    // On runs: Race turns on to run races; type chips stay off races.
+    const run = at('/life/sessions/run');
+    const rc = Object.fromEntries(run.filters.map((f) => [f.key, f]));
+    assert.deepEqual([rc.race.href, rc.race.count, rc.race.current], ['/life/sessions/run/race', 2, false]);
+    assert.equal(rc.pilates.href, '/life/sessions/pilates');
+    assert.equal(rc.run.count, 5);
+    // On pilates: no races to turn on.
+    const pil = at('/life/sessions/pilates').filters.find((f) => f.key === 'race');
+    assert.deepEqual([pil.href, pil.count], [null, 0]);
   });
 
   test('Hybrid: a legacy hyrox tag files under /life/sessions/hybrid, and no hyrox page is built', () => {
@@ -92,6 +128,7 @@ describe('/life/sessions', () => {
     assert.equal(sessionsOutPath('/life/sessions'), 'life/sessions.html');
     assert.equal(sessionsOutPath('/life/sessions/2'), 'life/sessions/2.html');
     assert.equal(sessionsOutPath('/life/sessions/run/3'), 'life/sessions/run/3.html');
+    assert.equal(sessionsOutPath('/life/sessions/run/race/2'), 'life/sessions/run/race/2.html');
     assert.throws(() => sessionsOutPath('/life/../x'));
   });
 
