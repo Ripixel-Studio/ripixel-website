@@ -7,6 +7,10 @@
  *
  *   /life/sessions, /life/sessions/2, …              every session
  *   /life/sessions/<family>, /life/sessions/<family>/2, …   one family (run, ride, strength, …)
+ *   /life/sessions/race, /life/sessions/<family>/race, …     races only: all of them, or one family's
+ *
+ * Race is a toggle on top of the type: the type chips keep it on or off, the Race chip keeps the
+ * type, so "just a type", "just races", "a type's races" and "everything" are each one page set.
  *
  * Each page is a whole page on its own: the filter chips are plain links and a pager links
  * the neighbouring pages, so with JS off everything is reachable. With JS on, the page loads
@@ -44,9 +48,14 @@ function monthTitle(d) {
   return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'long' }).format(d).toUpperCase();
 }
 
-/** The href of page `n` of a filter. @param {string} filter @param {number} n */
-export function sessionsHref(filter, n) {
-  const base = filter === 'all' ? SESSIONS_HREF : `${SESSIONS_HREF}/${filter}`;
+/**
+ * The href of page `n` of a filter.
+ * @param {string} type  'all' or a family key
+ * @param {boolean} race  races only
+ * @param {number} n
+ */
+export function sessionsHref(type, race, n) {
+  const base = `${SESSIONS_HREF}${type === 'all' ? '' : `/${type}`}${race ? '/race' : ''}`;
   return n <= 1 ? base : `${base}/${n}`;
 }
 
@@ -55,7 +64,7 @@ export function sessionsHref(filter, n) {
  * @param {string} href  from sessionsHref
  */
 export function sessionsOutPath(href) {
-  if (!/^\/life\/sessions(?:\/[a-z]+)?(?:\/\d+)?$/.test(href)) throw new Error(`not a sessions href: ${JSON.stringify(href)}`);
+  if (!/^\/life\/sessions(?:\/[a-z]+)?(?:\/race)?(?:\/\d+)?$/.test(href)) throw new Error(`not a sessions href: ${JSON.stringify(href)}`);
   return `${href.slice(1)}.html`.replace(/^\//, '');
 }
 
@@ -101,15 +110,25 @@ export function buildSessionPages(index, files = [], opts = {}) {
   const counts = new Map();
   for (const c of cards) counts.set(c.typeKey, (counts.get(c.typeKey) || 0) + 1);
   const familyKeys = /** @type {(keyof typeof TAGS)[]} */ (Object.keys(TAGS)).filter((k) => counts.has(k));
-  // Race: the real things (the isRace marker), across every tag. Not drillable by tag.
-  const raceCount = cards.filter((c) => c.isRace).length;
-  const filterList = ['all', ...familyKeys, ...(raceCount ? ['race'] : [])];
+  // Race: the real things (the isRace marker). A toggle on top of the type, so a type's races
+  // are a page too.
+  /** @type {Map<string, number>} */
+  const raceCounts = new Map();
+  for (const c of cards) if (c.isRace) raceCounts.set(c.typeKey, (raceCounts.get(c.typeKey) || 0) + 1);
+  const raceCount = [...raceCounts.values()].reduce((a, b) => a + b, 0);
+  const typeList = ['all', ...familyKeys];
+  /** @param {string} type @param {boolean} race */
+  const countOf = (type, race) => (type === 'all' ? (race ? raceCount : cards.length) : (race ? raceCounts : counts).get(type) || 0);
   /** @param {string} k */
-  const labelOf = (k) => (k === 'all' ? 'All' : k === 'race' ? 'Race' : TAGS[/** @type {keyof typeof TAGS} */ (k)].label);
+  const tagLabel = (k) => (k === 'all' ? 'All' : TAGS[/** @type {keyof typeof TAGS} */ (k)].label);
+
+  const combos = [false, true].flatMap((race) => typeList.map((type) => ({ type, race })))
+    .filter(({ type, race }) => (type === 'all' && !race) || countOf(type, race) > 0);
 
   const pages = [];
-  for (const filter of filterList) {
-    const list = filter === 'all' ? cards : filter === 'race' ? cards.filter((c) => c.isRace) : cards.filter((c) => c.typeKey === filter);
+  for (const { type, race } of combos) {
+    const filter = race ? (type === 'all' ? 'race' : `${type}-race`) : type;
+    const list = cards.filter((c) => (type === 'all' || c.typeKey === type) && (!race || c.isRace));
     // Whole-month numbers for this filter, so a month split across pages says the same thing on both.
     /** @type {Map<string, { n: number, dur: number, dist: number, fam: Map<string, number> }>} */
     const monthStats = new Map();
@@ -144,31 +163,44 @@ export function buildSessionPages(index, files = [], opts = {}) {
         const { _month, _monthTitle, _year, _dur, _dist, ...card } = c;
         m.items.push(card);
       }
-      const href = sessionsHref(filter, n);
-      const label = filter === 'all' ? '' : labelOf(filter);
+      const href = sessionsHref(type, race, n);
+      const label = race ? (type === 'all' ? 'Race' : `${tagLabel(type)} race`) : type === 'all' ? '' : tagLabel(type);
       pages.push({
         href,
         fitnessSessions: {
-          filter, filterLabel: label, href,
+          filter, type, race, filterLabel: label, typeLabel: type === 'all' ? '' : tagLabel(type), href,
           total: cards.length,
           totalLabel: `${cards.length.toLocaleString('en-GB')} session${cards.length === 1 ? '' : 's'}`,
-          shownLabel: filter === 'race'
-            ? `${list.length.toLocaleString('en-GB')} race${list.length === 1 ? '' : 's'}`
+          shownLabel: race
+            ? `${list.length.toLocaleString('en-GB')} ${type === 'all' ? '' : `${tagLabel(type).toLowerCase()} `}race${list.length === 1 ? '' : 's'}`
             : `${list.length.toLocaleString('en-GB')} ${label ? `${label.toLowerCase()} ` : ''}session${list.length === 1 ? '' : 's'}`,
           months,
-          filters: filterList.map((k) => ({
-            key: k, label: labelOf(k),
-            count: k === 'all' ? cards.length : k === 'race' ? raceCount : counts.get(k), href: sessionsHref(k, 1), current: k === filter,
-            typeClass: k === 'all' ? '' : k === 'race' ? 'ss-filter--race' : `fit-type--${k}`,
-          })),
-          racePbsHref: filter === 'race' ? RACE_PBS_HREF : null,
+          // The type chips keep Race as it is (a type with no races is shown but not a link while
+          // Race is on); the Race chip turns it on or off for the type you are on.
+          filters: [
+            ...typeList.map((k) => {
+              const count = countOf(k, race);
+              return {
+                key: k, label: tagLabel(k), count,
+                href: count || (k === 'all' && !race) ? sessionsHref(k, race, 1) : null, current: k === type,
+                typeClass: k === 'all' ? '' : `fit-type--${k}`,
+              };
+            }),
+            ...(raceCount ? [{
+              key: 'race', label: 'Race', count: countOf(type, true),
+              href: race || countOf(type, true) ? sessionsHref(type, !race, 1) : null, current: race,
+              typeClass: 'ss-filter--race',
+              title: race ? `Show every ${type === 'all' ? 'session' : `${tagLabel(type).toLowerCase()} session`}, not just races` : `Only the races${type === 'all' ? '' : ` (${tagLabel(type).toLowerCase()})`}`,
+            }] : []),
+          ],
+          racePbsHref: race ? RACE_PBS_HREF : null,
           hasFilters: familyKeys.length > 1,
           // The key under the chips: every tag's colour and what goes in it.
           legend: (/** @type {(keyof typeof TAGS)[]} */ (Object.keys(TAGS))).map((k) => ({ key: k, label: TAGS[k].label, note: TAGS[k].note, typeClass: `fit-type--${k}` })),
           page: n, pageCount, isFirst: n === 1,
-          prevHref: n > 1 ? sessionsHref(filter, n - 1) : null,
-          nextHref: n < pageCount ? sessionsHref(filter, n + 1) : null,
-          pager: pageCount > 1 ? Array.from({ length: pageCount }, (_, i) => ({ n: i + 1, href: sessionsHref(filter, i + 1), current: i + 1 === n })) : [],
+          prevHref: n > 1 ? sessionsHref(type, race, n - 1) : null,
+          nextHref: n < pageCount ? sessionsHref(type, race, n + 1) : null,
+          pager: pageCount > 1 ? Array.from({ length: pageCount }, (_, i) => ({ n: i + 1, href: sessionsHref(type, race, i + 1), current: i + 1 === n })) : [],
         },
       });
     }
@@ -193,8 +225,8 @@ export function fitnessSessionsViewTask() {
       const fitnessSessionsPages = built.map(({ href, fitnessSessions: s }) => ({
         page: 'life',
         subpage: `| sessions${s.filterLabel ? ` | ${s.filterLabel.toLowerCase()}` : ''}${s.page > 1 ? ` | page ${s.page}` : ''}`,
-        description: s.filter === 'race'
-          ? `Every race on the record: the real things, ${s.shownLabel}, newest first.`
+        description: s.race
+          ? `Every ${s.typeLabel ? `${s.typeLabel.toLowerCase()} ` : ''}race on the record: the real things, ${s.shownLabel}, newest first.`
           : s.filterLabel
           ? `Every ${s.filterLabel.toLowerCase()} session on the record — ${s.shownLabel}, newest first.`
           : `Every training session on the record — ${s.totalLabel}, newest first.`,

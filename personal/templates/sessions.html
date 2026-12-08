@@ -38,9 +38,9 @@
     {{/if}}
 
     {{#if fitnessSessions.hasFilters}}
-    <nav class="ss-filters" aria-label="Filter by activity type">
+    <nav class="ss-filters" aria-label="Filter by activity type, and races only">
       {{#each fitnessSessions.filters}}
-      <a class="ss-filter {{typeClass}}" href="{{href}}"{{#if current}} aria-current="page"{{/if}}>{{label}} <span>{{count}}</span></a>
+      {{#if href}}<a class="ss-filter {{typeClass}}" href="{{href}}"{{#if current}} aria-current="page"{{/if}}{{#if title}} title="{{title}}"{{/if}}>{{label}} <span>{{count}}</span></a>{{else}}<span class="ss-filter ss-filter--none {{typeClass}}" aria-disabled="true">{{label}} <span>{{count}}</span></span>{{/if}}
       {{/each}}
     </nav>
     {{/if}}
