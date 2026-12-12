@@ -22,9 +22,8 @@
 
     {{#if roundup.yearShare}}
     <div class="share"><a class="share__open" href="#yr-share"><span aria-hidden="true">→</span> share the year</a></div>
-    {{else}}
-    {{> share-button roundup.share}}
     {{/if}}
+    {{> studio-link kind="r" key=roundup.key}}
 
     {{#if roundup.isWeek}}{{> rl-week roundup}}{{/if}}
     {{#if roundup.isMonth}}{{> rl-month roundup}}{{/if}}

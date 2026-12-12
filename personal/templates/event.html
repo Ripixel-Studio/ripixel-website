@@ -16,7 +16,7 @@
     </nav>
 
     {{#with ev}}
-    {{> share-button share}}
+    {{#if studio}}{{> studio-link kind="a" key=studio}}{{/if}}
 
     <header class="act-hero{{#if collage.length}} act-hero--collage{{/if}}">
       {{#if collage.length}}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Studio · James King</title>
+{{!-- The overlay studio (docs/superpowers/specs/2026-12-12-overlay-studio-design.md): James's tool for
+      downloading transparent overlay pieces for his posts. Reached from the Download button on
+      activity, race-weekend and roundup pages (owner devices only). Not secret: every number here
+      is already public on those pages; visitors just get a note instead of the tool. --}}
+<script>
+  (function () {
+    var K = 'ripixel-me', me = false;
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has('me')) { if (q.get('me') === 'off') localStorage.removeItem(K); else localStorage.setItem(K, '1'); }
+      me = localStorage.getItem(K) === '1';
+    } catch (e) {}
+    if (me) document.documentElement.setAttribute('data-me', '');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Barlow+Condensed:ital,wght@1,800&family=Barlow+Semi+Condensed:wght@600&family=Big+Shoulders+Display:wght@900&family=IBM+Plex+Mono:wght@600&family=Fraunces:opsz,wght@9..144,900&family=DM+Mono:wght@500&family=Archivo+Black&family=Archivo:wght@700&family=Permanent+Marker&family=Space+Mono:wght@700&family=Inter:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scripts/studio/pieces.{{cacheHash}}.css">
+<style>
+  :root { --bg:#111; --panel:#1b1b1b; --panel2:#232323; --line:#323232; --fg:#eee; --mute:#9a9a9a; --hi:#F2C94C; color-scheme: dark; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; display:flex; flex-direction:column; }
+  html:not([data-me]) #app, html:not([data-me]) .top, html:not([data-me]) .tray { display:none !important; }
+  html[data-me] .visitor { display:none; }
+  .visitor { margin:auto; padding:32px; max-width:420px; text-align:center; color:var(--mute); }
+  .visitor a { color:var(--hi); }
+  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  .top { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .top .brand { font-weight:700; letter-spacing:.02em; color:var(--fg); text-decoration:none; white-space:nowrap; } .top .brand span { color:var(--hi); }
+  .act { display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); min-width:0; max-width:420px; }
+  .act img { width:38px; height:38px; object-fit:cover; border-radius:8px; flex:none; }
+  .act .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; } .act .d { color:var(--mute); font-size:12px; display:block; }
+  .act .txt { min-width:0; text-align:left; }
+  .pill { padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--panel2); white-space:nowrap; color:var(--fg); text-decoration:none; }
+  .pill.hi { background:var(--hi); color:#111; border-color:var(--hi); font-weight:700; }
+  .grow { flex:1; }
+  .app { flex:1; min-height:0; display:grid; grid-template-columns: 270px minmax(360px, 460px) 1fr; }
+  .style, .lib { overflow:auto; padding:16px; }
+  .style { border-right:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; gap:18px; }
+  .style h3 { margin:0 0 8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label { display:inline-flex; align-items:center; padding:6px 11px; border:1px solid var(--line); border-radius:999px; cursor:pointer; font-size:13px; background:var(--panel2); }
+  .chips label:has(input:checked) { border-color:var(--hi); background:#2c2a20; }
+  .chips label:has(input:focus-visible) { outline:2px solid var(--hi); outline-offset:2px; }
+  .chips input { position:absolute; opacity:0; pointer-events:none; }
+  .fonts label { font-size:17px; }
+  input[type=range] { width:100%; accent-color:var(--hi); }
+  .preview { display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px; border-right:1px solid var(--line); overflow:auto; }
+  #pv { width:100%; max-width:400px; }
+  .preview .frame { box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  .pv-cap { display:flex; align-items:center; gap:10px; width:100%; max-width:400px; }
+  .pv-cap b { flex:1; }
+  .lib { display:flex; flex-direction:column; gap:12px; }
+  .fams { flex:none; display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+  .fams button { padding:6px 12px; border:1px solid var(--line); border-radius:999px; white-space:nowrap; font-size:13px; background:var(--panel2); }
+  .fams button.on { border-color:var(--hi); color:var(--hi); }
+  .fams button small { color:var(--mute); margin-left:4px; }
+  .lgrid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:14px; }
+  .card { position:relative; border-radius:10px; outline:2px solid transparent; outline-offset:2px; cursor:pointer; }
+  .card.focus { outline-color:#fff; }
+  .card .frame { border-radius:10px; }
+  .card .name { font-size:12px; margin-top:6px; color:#ccc; }
+  .tick { position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.45); display:grid; place-items:center; font-weight:900; z-index:2; color:#fff; }
+  .card.sel .tick { background:var(--hi); border-color:var(--hi); color:#111; }
+  .tray { display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line); background:var(--panel); }
+  .tray .thumbs { display:flex; gap:6px; overflow-x:auto; flex:1; min-width:0; scrollbar-width:none; }
+  .tray .thumbs .frame { width:40px; flex:none; border-radius:6px; }
+  .tray .count { color:var(--mute); white-space:nowrap; }
+  .dl { background:var(--hi); color:#111; font-weight:800; padding:12px 20px; border-radius:12px; white-space:nowrap; }
+  .dl:disabled { opacity:.4; cursor:default; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:20; padding:12px; }
+  .sheet .box { background:var(--panel); border:1px solid var(--line); border-radius:16px; width:min(560px, 100%); max-height:85vh; overflow:auto; padding:16px; }
+  .sheet .row1 { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .sheet input[type=search] { flex:1 1 100%; background:var(--panel2); border:1px solid var(--line); border-radius:10px; color:var(--fg); padding:10px 12px; font:inherit; }
+  #filters button.on { border-color:var(--hi); color:var(--hi); }
+  .alist button { display:flex; gap:12px; align-items:center; width:100%; padding:8px; border-radius:10px; text-align:left; }
+  .alist button:hover, .alist button:focus-visible { background:var(--panel2); }
+  .alist img, .alist .noimg { width:56px; height:56px; object-fit:cover; border-radius:8px; flex:none; background:var(--panel2); }
+  .alist .t { display:block; } .alist .meta { display:block; color:var(--mute); font-size:12px; }
+  .badge { font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:2px 6px; border-radius:4px; background:#3a3a3a; margin-left:6px; }
+  .badge.pb { background:#5c4a12; color:var(--hi); } .badge.race { background:#2e3f5c; color:#9cc3ff; }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#2c2a20; border:1px solid var(--hi); padding:10px 16px; border-radius:10px; z-index:30; max-width:90vw; }
+  .hint { color:var(--mute); font-size:12px; }
+  #styleBtn { display:none; }
+  @media (max-width: 900px) {
+    body { height:auto; min-height:100%; }
+    .app { display:block; }
+    .top { position:sticky; top:0; z-index:10; padding:8px 12px; }
+    .top .brand, .top .hint { display:none; }
+    #styleBtn { display:inline-block; }
+    .act { flex:1; } .act .d, .sl { display:none; } .act img { width:32px; height:32px; } .grow { display:none; }
+    .preview { border:0; padding:12px 12px 4px; position:sticky; top:58px; z-index:5; background:var(--bg); }
+    #pv { width:auto; max-width:none; }
+    .preview .frame { max-width:none; width:auto; height:min(48vh, 520px); }
+    .style { position:fixed; left:0; right:0; bottom:0; z-index:15; border:0; border-top:1px solid var(--line); border-radius:16px 16px 0 0; max-height:70vh; box-shadow:0 -10px 40px rgba(0,0,0,.6); padding-bottom:90px; }
+    .style:not(.open) { display:none; }
+    .lib { padding:8px 12px 100px; overflow:visible; }
+    .lgrid { grid-template-columns: repeat(3, 1fr); gap:10px; }
+    .tray { position:fixed; left:0; right:0; bottom:0; z-index:16; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<p class="visitor">This page is a tool James uses to make pictures for his posts. The sessions themselves are all at <a href="/life/fitness">/life/fitness</a>.</p>
+<header class="top">
+  <nav class="act-crumb" aria-label="Breadcrumb"><a class="brand" href="/life">Life</a> <a class="brand" id="back" href="/life/fitness" title="Back to the activity">· <span>Studio</span></a></nav>
+  <button type="button" class="act" id="actBtn" aria-haspopup="dialog"><img id="actImg" alt=""><span class="txt"><span class="t" id="actName">Loading…</span><span class="d" id="actDate"></span></span><span aria-hidden="true">▾</span></button>
+  <span class="grow"></span>
+  <span class="hint">Pick pieces · style them · download PNGs</span>
+  <button type="button" class="pill" id="styleBtn">Style</button>
+  <button type="button" class="pill" id="surprise" title="A random piece in a random style, in the preview. Your picks stay as they are."><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="11" cy="11" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg><span class="sl"> Surprise me</span></button>
+</header>
+<div class="app" id="app">
+  <form class="style" id="style" onsubmit="return false">
+    <div><h3>Font</h3><div class="chips fonts" id="fonts"></div></div>
+    <div><h3>Tone</h3><div class="chips"><label><input type="radio" name="tone" value="light" checked>Light text</label><label><input type="radio" name="tone" value="dark">Dark text</label></div></div>
+    <div><h3>Fade</h3><div class="chips"><label><input type="radio" name="fade" value="none">None</label><label><input type="radio" name="fade" value="glow" checked>Glow</label><label><input type="radio" name="fade" value="band">Edge band</label></div>
+      <input type="range" name="str" min="15" max="95" value="60" aria-label="Fade strength" style="margin-top:10px"></div>
+    <div><h3>Preview on</h3><div class="chips"><label><input type="radio" name="bg" value="photo" checked>Activity photo</label><label><input type="radio" name="bg" value="mine">My photo…</label><label><input type="radio" name="bg" value="none">Transparent</label></div>
+      <input type="file" id="mine" accept="image/*" hidden><p class="hint">Your photo stays on this device; it is only for seeing how the pieces sit.</p></div>
+    <div><h3>Downloads</h3><p class="hint">One style for everything you download together. Each piece is its own transparent PNG, 1080 wide, the fade baked in.</p></div>
+  </form>
+  <section class="preview" aria-label="Preview">
+    <div id="pv"></div>
+    <div class="pv-cap"><button type="button" class="pill" id="prev" aria-label="Previous piece">‹</button><b id="pvName"></b><button type="button" class="pill" id="pvToggle">+ Add</button><button type="button" class="pill" id="next" aria-label="Next piece">›</button></div>
+  </section>
+  <section class="lib" aria-label="Pieces">
+    <div class="fams" id="fams"></div>
+    <div class="lgrid" id="grid"></div>
+  </section>
+</div>
+<footer class="tray">
+  <div class="thumbs" id="thumbs"></div>
+  <span class="count" id="count">Nothing picked</span>
+  <button type="button" class="dl" id="dl" disabled>Download PNG</button>
+</footer>
+<div class="sheet" id="sheet" role="dialog" aria-label="Choose a session" hidden><div class="box">
+  <div class="row1"><input type="search" id="q" placeholder="Search sessions, races, roundups…" aria-label="Search">
+    <span id="filters" class="row1" style="margin:0"><button type="button" class="pill on" data-f="all">All</button><button type="button" class="pill" data-f="races">Races</button><button type="button" class="pill" data-f="pbs">PBs</button><button type="button" class="pill" data-f="week">This week</button><button type="button" class="pill" data-f="roundups">Roundups</button></span></div>
+  <div class="alist" id="alist"></div>
+</div></div>
+<div id="off" aria-hidden="true" style="position:fixed;left:-20000px;top:0"></div>
+<script src="/scripts/studio/html-to-image.{{cacheHash}}.js"></script>
+<script src="/scripts/studio/pieces.{{cacheHash}}.js"></script>
+<script src="/scripts/studio/studio.{{cacheHash}}.js"></script>
+</body>
+</html>

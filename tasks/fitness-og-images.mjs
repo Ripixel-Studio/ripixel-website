@@ -27,8 +27,9 @@
  *
  * Globals returned (the view tasks run after this one):
  *   fitnessOgImages    { activity, event, roundup: { [id]: absolute landscape URL } }
- *   fitnessShareCards  { activity, event, roundup: { [id]: ShareEntry } } — the Share
- *                      button's data (personal/partials/share-button.html)
+ *   fitnessShareCards  { activity, event, roundup: { [id]: ShareEntry } } — no page shows
+ *                      these any more (the Download button opens /life/studio); they feed
+ *                      /life/share/index.json for Insta Post Maker until the cards retire
  *   fitnessYearDecks   { [year key]: YearDeck } — the year in review's story cards and
  *                      video (tasks/fitness-year-share.mjs; personal/partials/yr-share.html)
  * and public/personal/life/share/index.json: the full-scope cards and their overlays, for

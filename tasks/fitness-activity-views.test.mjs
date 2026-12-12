@@ -433,19 +433,13 @@ describe('task', () => {
       assert.doesNotMatch(html, /href="https?:\/\/[^"]*fitglue\.tech/);
       assert.match(html, /class="nav-fitness" href="\/life"/);
       assert.doesNotMatch(html, /<script src="http/);
-      // F5.4 Share button: one file per shape × background, a radio per shape, the background group from the first shape.
-      assert.match(html, /<div class="share" data-share data-title="Colwick parkrun #87">/);
-      assert.equal((html.match(/<li data-shape=/g) || []).length, 3);
-      assert.match(html, /<li data-shape="story" data-variant="ink" data-url="\/life\/share\/activity\/c\/story-ink\.png" data-file="c-story-ink\.png">/);
-      assert.equal((html.match(/type="radio" name="share-shape"/g) || []).length, 2);
-      assert.equal((html.match(/type="radio" name="share-variant"/g) || []).length, 2);
-      // Owner view only: no fallback link for visitors without JavaScript; head.html marks James's devices.
-      assert.doesNotMatch(html, /<noscript><a class="share__open"/);
+      // Download: every activity page links to the overlay studio on itself, owner devices only (head.html marks them).
+      assert.match(html, /<a class="share__open" href="\/life\/studio\?a=a:colwick-parkrun-2026-10-17">/);
+      assert.doesNotMatch(html, /data-share|share__dialog/, 'the old picker is gone');
       assert.match(html, /localStorage\.setItem\(K, '1'\)/);
-      assert.match(html, /<dialog class="share__dialog" id="share-dialog" aria-labelledby="share-dialog-title">/);
       const ride = await fs.readFile(path.join(tmp, 'life', 'activity', 'evening-ride-to-the-reservoir-2026-10-15', 'index.html'), 'utf8');
       assert.match(ride, /<meta property="og:image" content="https:\/\/james\.ripixel\.co\.uk\/card_[a-z]+\.png"/, 'no card, no photo → the section card');
-      assert.doesNotMatch(ride, /data-share/, 'no share entry → no button');
+      assert.match(ride, /href="\/life\/studio\?a=a:evening-ride-to-the-reservoir-2026-10-15"/, 'every activity gets the studio link');
       const slugs = ['colwick-parkrun-2026-10-17', 'evening-ride-to-the-reservoir-2026-10-15', 'push-day-2026-10-13', 'glutes-core-pilates-2026-10-19', 'half-hyrox-pt-2026-10-21'];
       for (const slug of slugs) {
         const page = await fs.readFile(path.join(tmp, 'life', 'activity', slug, 'index.html'), 'utf8');

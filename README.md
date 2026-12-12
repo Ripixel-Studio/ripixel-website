@@ -196,11 +196,29 @@ fetched drops that background (`FITNESS_SHARE_PHOTOS=off`, or the fixtures sourc
 network), a page with no card falls back to first photo → `card_life.png`,
 and the build carries on.
 
-The **Share** button (`personal/partials/share-button.html`, `fitness-share.css`) is on
-every activity, race weekend and roundup page. It opens a picker (shape, and background where
-there is a choice) over the pre-rendered files; on a phone **Share…** hands the image file
-to the share sheet (Web Share API level 2: Instagram Story, WhatsApp…), elsewhere — and as
-the fallback — it downloads. `…#share` opens the picker on load.
+**The overlay studio** (`/life/studio`; design: `docs/superpowers/specs/2026-12-12-overlay-studio-design.md`)
+is where James gets his overlays now. Every activity, race weekend and roundup page has an
+owner-only **Download** button (`personal/partials/studio-link.html`, `fitness-share.css`;
+`?me` marks a device as his) that opens the studio on that page's session. The studio draws
+~115 overlay pieces in the browser — words, big numbers, PB celebrations, stamps, charts,
+runs and parkrun, strength, Hyrox, classes, roundups — in 7 font pairs, light or dark text,
+with an optional glow or edge-band fade, and downloads the picked ones as transparent
+1080-wide PNGs, one file per piece. Nothing is pre-rendered for it:
+
+- `tasks/fitness-studio-data.mjs` writes one small JSON per activity and roundup to
+  `/life/studio-data/{a,r}/<id>.json` plus `/life/studio-data/index.json` for the picker
+  (~4 MB in all; unchanged files keep their bytes, so a deploy uploads only what changed).
+  Facts across activities are computed as they stood that day: the same race last time,
+  best-effort ranks among runs, parkrun history and venues, year-to-date, the week strip,
+  Hyrox PBs per segment and run pace.
+- `personal/assets/scripts/studio/` — `pieces.js` (the piece library: each piece has a gate
+  and offers itself only when it renders without a gap), `pieces.css`, `studio.js` (the page),
+  copied with the cache hash to `/scripts/studio/` together with html-to-image (the PNG
+  export, vendored from npm). The page is `personal/pages/life/studio.html` (`noindex`).
+
+The pre-rendered cards and overlays below still build, for Insta Post Maker's Activities panel
+(it reads `/life/share/index.json`); no page shows them any more. Retiring them is step 3 of
+the studio design, waiting on what that panel should do instead.
 
 **Overlays.** Pages from the last 30 days, and every race and race weekend, also get
 transparent PNGs to lay over his own photos (Strava/ROXFIT style): the same models and
@@ -211,7 +229,7 @@ title, big numbers, PB / vs-PB stamp (solid, so it reads on a photo), route, km 
 parkrun line, Hyrox splits list and chart, top sets, PBs, HR trace, sport donut, calendar,
 records, vs last. Pieces are trimmed to their ink (plus a 12 px margin). Files:
 `/life/share/<kind>/<id>/overlay/<piece>-<tone>.png`; ~500 for the live data, cached like the
-cards. The picker lists them under **Overlay**, with a Tone choice in place of Background.
+cards.
 
 `/life/share/index.json` lists the full-scope cards (`id`, `kind`, `template`, `title`,
 `label`, `date`, `page` with `#share`, `image`, `race`, `pb` — a PB session, never a roundup — `hash`, newest first),
