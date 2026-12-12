@@ -69,7 +69,7 @@ upload volume, not money.
 ### Entry point
 
 - The activity / event / roundup page's share control becomes a single **Download** link to
-  `/life/studio/?a=<kind>:<slug>`, shown only on James's devices (existing `?me` mechanism:
+  `/life/studio?a=<a|r>:<slug or key>`, shown only on James's devices (existing `?me` mechanism:
   `head.html` sets `html[data-me]` from `localStorage['ripixel-me']`; CSS hides the link for
   everyone else). It is a normal link in the same tab.
 - The studio opens with that activity selected. With no `?a`, it opens on the newest activity.
@@ -79,8 +79,8 @@ upload volume, not money.
 
 ### Data the build ships
 
-- A new build task writes **`/life/studio/data/<kind>/<slug>.json`** per activity, event
-  (race weekend) and roundup, plus **`/life/studio/data/index.json`** for the picker (id, kind,
+- A new build task writes **`/life/studio-data/{a,r}/<id>.json`** per activity and roundup
+  (a race weekend's button opens its first race), plus **`/life/studio-data/index.json`** for the picker (id, kind,
   title, date, photo thumbnail URL, flags: race, pb, has-hyrox, has-sets…).
 - Content = what the prototype's `data.js` / `extra.js` carry, built from the existing view
   models (`activityShareModel` / event / roundup models in `tasks/fitness-share-models.mjs`,
@@ -102,7 +102,7 @@ upload volume, not money.
 ### The piece library
 
 - Plain browser JS, no bundler (the site has none): `personal/assets/scripts/studio/pieces.js`
-  + `pieces.css`, copied with a cache hash like `route-map.js` (`skier.personal.tasks.mjs`).
+  + `pieces.css`, copied with the cache hash to `/scripts/studio/` like `route-map.js`.
   Studio page script alongside it.
 - Each piece: `{ id, family, name, needs(d) → bool, html(d, style) → string, tall? }`.
   Availability is decided by **`needs(d)` against the activity's data**, not by activity type,

@@ -29,6 +29,7 @@ import { workViewTask } from './tasks/work-view.mjs';
 import { lifeHeatmapTask } from './tasks/life-heatmap.mjs';
 import { lifePageTasks, templateHelpers } from './tasks/life-pages.mjs';
 import { routeMapAssetsTask } from './tasks/route-map.mjs';
+import { studioAssetsTask, studioDataTask } from './tasks/fitness-studio-data.mjs';
 import { readThoughts, thoughtPageVars, enrichThoughtsListTask } from './tasks/thoughts-index.mjs';
 
 const SITE_URL = 'https://james.ripixel.co.uk';
@@ -197,6 +198,13 @@ export const tasks = [
         cacheHash,
     }),
 
+    // The overlay studio's scripts (piece library, page, html-to-image) → /scripts/studio/
+    studioAssetsTask({
+        outDir: './public/personal',
+        srcDir: './personal/assets/scripts/studio',
+        cacheHash,
+    }),
+
     // Read and convert CHANGELOG.md to HTML for downstream use
     setGlobalFromMarkdownTask({
         mdPath: './CHANGELOG.md',
@@ -236,6 +244,7 @@ export const tasks = [
     // the Landscape card is the OG image. Runs BEFORE the view tasks: they read `fitnessOgImages` (og:image)
     // and `fitnessShareCards` (the Share button).
     fitnessOgImagesTask(),
+    studioDataTask({ outDir: './public/personal' }), // /life/studio-data: one JSON per activity and roundup for /life/studio
     fitnessActivityViewsTask(), // S2.3 `fitnessActivityPages`: one view model per activity
     fitnessEventViewsTask(), // F5.2 `fitnessEventPages`: one view model per race weekend
     fitnessSessionsViewTask(), // F5.3 `fitnessSessionsPage`: every session, by month, with type filters

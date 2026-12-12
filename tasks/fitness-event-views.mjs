@@ -140,6 +140,8 @@ export function buildEventView(event, history, index, opts = {}) {
       chases: divisions.map((key) => pbChase(history, key, races.filter((r) => r.divisionKey === key).map((r) => r.slug))).filter(Boolean),
       owner: String(index?.profile?.displayName ?? 'James').toUpperCase(),
       share: opts.share || null,
+      // The studio opens on the weekend's first race (its Download button).
+      studio: races[0]?.slug || null,
     },
   };
 }

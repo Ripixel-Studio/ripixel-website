@@ -1,0 +1,8 @@
+{{!--
+  Download → the overlay studio (/life/studio?a=<kind>:<key>), opened on this activity, race
+  or roundup. Owner devices only (html[data-me], set in head.html; fitness-share.css hides .share
+  for everyone else). Params: kind ("a" activity, "r" roundup), key (the slug or period key).
+--}}
+<div class="share">
+  <a class="share__open" href="/life/studio?a={{kind}}:{{key}}"><span aria-hidden="true">↓</span> download</a>
+</div>
