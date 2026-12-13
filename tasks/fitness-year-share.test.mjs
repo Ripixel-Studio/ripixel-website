@@ -1,16 +1,14 @@
 // @ts-check
 // Run with `npm test`. The year in review, shareable (tasks/fitness-year-share.mjs): the
-// deck model, the story card drawing (scripts/year-story-cards.mjs), the year card's
-// numbers, rendering with a cache, and the video's ffmpeg command (encoded for real when
-// ffmpeg is on the box).
+// deck model, the year card's numbers, and rendering the reel (Remotion, injected here;
+// tasks/fitness-year-reel.test.mjs renders for real) with its cache.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { yearDeckModel, monthBlocks, withYearReview, pickTickets, pickProgressions, videoArgs, findFfmpeg, renderYearDeck, inkOf, VIDEO } from './fitness-year-share.mjs';
-import { buildYearStorySVG, footerBandSVG, scalePath, onInk, SAFE, BAND, STORY } from '../scripts/year-story-cards.mjs';
+import { yearDeckModel, monthBlocks, withYearReview, pickTickets, pickProgressions, renderYearDeck, inkOf } from './fitness-year-share.mjs';
 import { buildYearReview } from './fitness-year-review.mjs';
 import { storyContext } from './fitness-roundup-story.mjs';
 import { getSharp } from '../scripts/generate-og-images.mjs';
@@ -35,13 +33,6 @@ const yearFile = { key: 'year-2026', roundup: { periodType: 'ROUNDUP_PERIOD_TYPE
 const review = buildYearReview(yearFile, storyContext({ files, entries, roundupFiles: [yearFile], showPhotos: true }), {
   upcoming: [{ title: 'Big Race', start: '2027-02-01T09:00:00Z', kind: 'race' }],
 });
-
-/** Text elements outside translated groups (the polaroids and the sticker draw in local co-ordinates). @param {string} svg */
-function pageTexts(svg) {
-  const flat = svg.replace(/<g transform="translate\([^"]*\)[^"]*">[\s\S]*?<\/g>/g, '');
-  return [...flat.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)]
-    .map((m) => ({ x: Number(m[1]), y: Number(m[2]), size: Number(m[3]), text: m[4] }));
-}
 
 /** The review with a race ticket and a parkrun strip (a four-session year has neither of its own). */
 const withRaces = { ...review, races: { ...review.races, tickets: [{ title: 'Town 10k & Fun Run', value: '47:45', unit: '', date: 'Sun 8 Mar', pb: true, stamp: '10K', typeClass: 'fit-type--run' }], parkrun: { count: 3, best: '22:10', courses: 1 } } };
@@ -144,38 +135,6 @@ describe('the deck model', () => {
   });
 });
 
-describe('the drawing', () => {
-  const deck = yearDeckModel(withRaces, { siteUrl: 'https://example.test' });
-
-  test.skip('every card: 1080×1920, the link band, its number, text escaped, all type inside Instagram\'s safe area', /* the SVG drawer goes in Task 9 */ () => {
-    for (const card of deck.cards) {
-      const { svg, photos } = buildYearStorySVG(deck, card);
-      assert.match(svg, /width="1080" height="1920"/);
-      assert.ok(svg.includes(deck.link), `${card.id} carries the link`);
-      assert.ok(svg.includes(`${String(card.n).padStart(2, '0')} / ${String(card.outOf).padStart(2, '0')}`), `${card.id} numbered`);
-      assert.doesNotMatch(svg, /&(?!amp;|lt;|gt;|quot;|#)/, `${card.id} escaped`);
-      for (const t of pageTexts(svg)) {
-        assert.ok(t.y - t.size * 0.8 >= SAFE.top, `${card.id}: "${t.text}" clear of the top band (y ${t.y})`);
-        assert.ok(t.y <= SAFE.bottom, `${card.id}: "${t.text}" clear of the bottom band (y ${t.y})`);
-        assert.ok(t.x >= 0 && t.x <= STORY.w, `${card.id}: "${t.text}" on the card`);
-      }
-      if (card.id === 'cover') assert.deepEqual(photos, review.cover.photos.map((/** @type {any} */ p) => p.url));
-      else assert.deepEqual(photos, []);
-    }
-  });
-  test('the band sits above Instagram\'s bottom UI; the video overlay is the same band', () => {
-    assert.ok(BAND.y > SAFE.top && BAND.y + BAND.h <= SAFE.bottom);
-    const band = footerBandSVG(deck);
-    assert.match(band, new RegExp(`height="${BAND.h + BAND.pad * 2}"`));
-    assert.ok(band.includes(deck.link));
-  });
-  test('scalePath scales absolute paths, H and V included; onInk picks readable type', () => {
-    assert.equal(scalePath('M0,10 C1,2 3,4 5,6 H10 V20 L2,2 Z', 2, 3, 100, 200), 'M100,230 C102,206 106,212 110,218 H120 V260 L104,206 Z');
-    assert.equal(onInk('#F2C13C'), '#171311');
-    assert.equal(onInk('#2148C0'), '#F5EFDF');
-  });
-});
-
 describe('the year card and og:image', () => {
   test('withYearReview: the review\'s totals, every day on the heatmap, the cover photos', () => {
     const model = { kind: 'roundup', id: 'year-2026', totals: [{ value: '0', label: 'sessions' }], photos: [], calendar: { type: 'year', days: [] } };
@@ -196,25 +155,7 @@ describe('the year card and og:image', () => {
   });
 });
 
-describe('the video', () => {
-  test('videoArgs: zoom per card, xfade offsets, the band overlaid, H.264 yuv420p 30 fps faststart', () => {
-    const { args, seconds } = videoArgs(['a.png', 'b.png', 'c.png'], 'band.png', 'out.mp4');
-    const fc = args[args.indexOf('-filter_complex') + 1];
-    assert.equal(seconds, VIDEO.first + VIDEO.each + VIDEO.last - 2 * VIDEO.fade);
-    assert.match(fc, /\[0:v\]scale=2160:3840.*zoompan=/);
-    assert.match(fc, new RegExp(`xfade=transition=\\w+:duration=${VIDEO.fade}:offset=${(VIDEO.first - VIDEO.fade).toFixed(3)}\\[x1\\]`));
-    assert.match(fc, new RegExp(`overlay=0:${BAND.y - BAND.pad}`));
-    for (const a of ['libx264', 'yuv420p', '+faststart', 'out.mp4']) assert.ok(args.includes(a), a);
-    assert.equal(args[args.indexOf('-r') + 1], '30');
-  });
-  test('findFfmpeg: FFMPEG wins, and a missing one is none', () => {
-    assert.equal(findFfmpeg({ FFMPEG: '' }), '');
-    assert.equal(findFfmpeg({ FFMPEG: '/nonexistent/ffmpeg' }), '');
-    assert.equal(findFfmpeg({ FFMPEG: process.execPath }), process.execPath);
-  });
-});
-
-describe('rendering', () => {
+describe('rendering the reel', () => {
   /** @type {string[]} */
   const hits = [];
   /** @param {RegExp} fail */
@@ -226,56 +167,115 @@ describe('rendering', () => {
       return fail.test(String(url)) ? new Response('nope', { status: 404 }) : new Response(jpeg, { status: 200 });
     }));
   };
-
-  test.skip('renders the deck as PNGs, a photo that will not load leaves its frame, a rebuild comes from the cache', /* the SVG drawer goes in Task 9 */ async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
-    try {
-      const opts = { key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), siteUrl: 'https://example.test', fetchImpl: await photoHost(/summer/), video: false };
-      const r = await renderYearDeck(review, opts);
-      assert.equal(r.count, yearDeckModel(review).cards.length);
-      assert.equal(r.rendered, r.count);
-      assert.equal(r.video, null);
-      assert.equal(r.cards[0].url, '/life/share/roundup/year-2026/story-01.png');
-      assert.equal(r.cards[0].file, 'year-2026-01-cover.png');
-      const sharp = await getSharp();
-      for (const c of r.cards) {
-        const meta = await sharp(path.join(tmp, 'out', 'roundup', 'year-2026', path.basename(c.url))).metadata();
-        assert.deepEqual([meta.width, meta.height, meta.format], [1080, 1920, 'png']);
+  /** A renderReel stand-in: writes what the real one writes, counts its calls. @param {{ throws?: boolean }} [o] */
+  const stub = (o = {}) => {
+    const s = { calls: 0, decks: /** @type {any[]} */ ([]) };
+    s.render = /** @type {any} */ (async (/** @type {any} */ a) => {
+      s.calls++;
+      s.decks.push(a.deck);
+      if (o.throws) throw new Error('Chrome fell over');
+      await fs.mkdir(a.outDir, { recursive: true });
+      const cards = [];
+      for (const [i, c] of a.deck.cards.entries()) {
+        const p = path.join(a.outDir, `story-${String(i + 1).padStart(2, '0')}.png`);
+        await fs.writeFile(p, `png ${c.id}`);
+        cards.push({ path: p, n: i + 1, id: c.id });
       }
-      assert.ok(hits.some((u) => /race\.jpg/.test(u)));
-      const again = await renderYearDeck(review, opts);
-      assert.equal(again.cached, r.count);
-      assert.equal(again.rendered, 0);
-    } finally {
-      await fs.rm(tmp, { recursive: true, force: true });
-    }
-  });
+      await fs.writeFile(path.join(a.outDir, 'reel.mp4'), 'reel');
+      await fs.writeFile(path.join(a.outDir, 'story-1.mp4'), 's1');
+      await fs.writeFile(path.join(a.outDir, 'story-2.mp4'), 's2');
+      return { reel: { path: path.join(a.outDir, 'reel.mp4'), seconds: 77 }, story: [{ path: path.join(a.outDir, 'story-1.mp4'), seconds: 55, part: 1 }, { path: path.join(a.outDir, 'story-2.mp4'), seconds: 22, part: 2 }], cards };
+    });
+    return s;
+  };
+  /** @param {string} tmp @param {any} [extra] */
+  const optsFor = (tmp, extra = {}) => ({ key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), siteUrl: 'https://example.test', offline: true, chrome: '/fake/chrome', serveUrl: '/fake/bundle', ...extra });
 
-  test('no ffmpeg: no video, and no failure', async () => {
+  test('a first call renders: cards, the Reel and the Story parts, copied out with their URLs', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
     try {
-      const r = await renderYearDeck(review, { key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), offline: true, ffmpeg: '' });
-      assert.ok(r.count > 2);
-      assert.equal(r.video, null);
-    } finally {
-      await fs.rm(tmp, { recursive: true, force: true });
-    }
-  });
-
-  const ffmpeg = findFfmpeg();
-  test.skip('with ffmpeg: an MP4 beside the cards, cached by the cards', /* the SVG drawer goes in Task 9 */ { skip: !ffmpeg && 'no ffmpeg on this machine' }, async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
-    try {
-      const opts = { key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), offline: true, timing: { first: 0.4, each: 0.4, last: 0.4, fade: 0.2 } };
-      const r = await renderYearDeck(review, opts);
+      const s = stub();
+      const r = await renderYearDeck(review, { ...optsFor(tmp), render: s.render });
+      assert.equal(s.calls, 1);
+      assert.ok(r.rendered > 0);
+      assert.equal(r.count, yearDeckModel(review).cards.length);
+      assert.ok(r.cards[0].url.endsWith('roundup/year-2026/story-01.png'));
+      assert.equal(r.cards[0].file, 'year-2026-01-cover.png');
       assert.ok(r.video);
-      assert.equal(r.video.url, '/life/share/roundup/year-2026/story.mp4');
-      assert.equal(r.video.poster, r.cards[0].url);
-      const mp4 = await fs.readFile(path.join(tmp, 'out', 'roundup', 'year-2026', 'story.mp4'));
-      assert.equal(mp4.subarray(4, 8).toString(), 'ftyp');
-      const t0 = Date.now();
-      await renderYearDeck(review, opts);
-      assert.ok(Date.now() - t0 < 3000, 'the second build reuses the encode');
+      assert.equal(r.video.story.length, 2);
+      assert.equal(r.video.reel.url, '/life/share/roundup/year-2026/reel.mp4');
+      assert.equal(r.video.reel.file, 'year-2026-reel.mp4');
+      assert.equal(r.video.reel.seconds, 77);
+      assert.equal(r.video.reel.poster, r.cards[0].url);
+      assert.deepEqual(r.video.story.map((x) => [x.url, x.file, x.part]), [
+        ['/life/share/roundup/year-2026/story-1.mp4', 'year-2026-story-1.mp4', 1],
+        ['/life/share/roundup/year-2026/story-2.mp4', 'year-2026-story-2.mp4', 2],
+      ]);
+      assert.equal(await fs.readFile(path.join(tmp, 'out', 'roundup', 'year-2026', 'reel.mp4'), 'utf8'), 'reel');
+      assert.equal(await fs.readFile(path.join(tmp, 'out', 'roundup', 'year-2026', 'story-01.png'), 'utf8'), 'png cover');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('the same deck again is a cache hit: no render, everything copied from the cache', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
+    try {
+      const s = stub();
+      const first = await renderYearDeck(review, { ...optsFor(tmp), render: s.render });
+      await fs.rm(path.join(tmp, 'out'), { recursive: true });
+      const again = await renderYearDeck(review, { ...optsFor(tmp), render: s.render });
+      assert.equal(s.calls, 1);
+      assert.equal(again.cached, first.count);
+      assert.equal(again.rendered, 0);
+      assert.equal(again.video?.story.length, 2);
+      assert.equal(await fs.readFile(path.join(tmp, 'out', 'roundup', 'year-2026', 'story-2.mp4'), 'utf8'), 's2');
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('a changed number misses the cache and renders again', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
+    try {
+      const s = stub();
+      await renderYearDeck(review, { ...optsFor(tmp), render: s.render });
+      const more = { ...review, numbers: review.numbers.map((/** @type {any} */ n, /** @type {number} */ i) => (i ? n : { ...n, value: n.value + 1, display: String(n.value + 1) })) };
+      await renderYearDeck(more, { ...optsFor(tmp), render: s.render });
+      assert.equal(s.calls, 2);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('a render that throws: no cards, no video, and no rejection', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
+    try {
+      /** @type {string[]} */
+      const warned = [];
+      const logger = { info() {}, debug() {}, error() {}, warn: (/** @type {string} */ m) => warned.push(m) };
+      const r = await renderYearDeck(review, { ...optsFor(tmp), render: stub({ throws: true }).render, logger });
+      assert.equal(r.cards.length, 0);
+      assert.equal(r.video, null);
+      assert.ok(warned.some((m) => /Year deck year-2026: render failed: Chrome fell over/.test(m)), warned.join('\n'));
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('deck.json: the props it rendered, photos as data URIs, a photo that will not load as ""', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
+    try {
+      const s = stub();
+      await renderYearDeck(review, { ...optsFor(tmp, { offline: false, fetchImpl: await photoHost(/summer/) }), render: s.render });
+      const deck = JSON.parse(await fs.readFile(path.join(tmp, 'cache', 'roundup', 'year-2026', 'deck.json'), 'utf8'));
+      assert.deepEqual(deck, s.decks[0]);
+      const photos = deck.cards.find((/** @type {any} */ c) => c.id === 'cover').photos;
+      assert.ok(hits.some((u) => /race\.jpg/.test(u)));
+      assert.ok(photos.some((/** @type {any} */ p) => p.url.startsWith('data:image/jpeg;base64,')), 'the race photo embedded');
+      assert.ok(photos.every((/** @type {any} */ p) => p.url === '' || p.url.startsWith('data:')), 'no remote URL reaches Chrome');
+      const start = deck.cards.find((/** @type {any} */ c) => c.id === 'start');
+      for (const s2 of [start.first, start.last]) assert.ok(s2.photo === '' || s2.photo.startsWith('data:'));
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }

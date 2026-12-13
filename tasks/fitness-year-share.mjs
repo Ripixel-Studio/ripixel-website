@@ -10,30 +10,27 @@
  * page's link in a yellow band clear of Instagram's top and bottom UI bands, and is
  * numbered "3 / 8".
  *
- *   yearDeckModel   review → the deck: what goes on each card (pure; drawn by
- *                   scripts/year-story-cards.mjs)
+ *   yearDeckModel   review → the deck: what goes on each scene (pure; played by the
+ *                   Remotion project in reel/, tasks/fitness-year-reel.mjs)
  *   withYearReview  the year roundup's OG card (tasks/fitness-og-images.mjs) with the
  *                   review's numbers in place of the empty year file's zeros
  *   yearReviewsFor  the reviews for the build's year roundups, built the way the roundup
  *                   view task builds them
- *   renderYearDeck  the PNGs, cached like the OG images (keyed by a hash of each card's
- *                   SVG and its photo URLs), then the video
- *   encodeStoryVideo  an H.264 MP4 from the deck with ffmpeg: a slow zoom per card, a
- *                   transition between cards, the link band held still over the whole
- *                   thing. No ffmpeg (FFMPEG, PATH, ~/.local/bin): logged, no video.
+ *   renderYearDeck  the reel rendered: a card per scene (its hold frame), the Reel cut
+ *                   (one MP4) and the Story cut in ≤ 58 s parts, cached by a hash of the
+ *                   deck and the reel's source. No Chrome, or a render that fails: logged,
+ *                   no deck.
  *
- * Files: public/personal/life/share/roundup/year-<YYYY>/story-01.png … story-NN.png and
- * story.mp4, cached under .cache/og/ at the same paths. Nothing here fails the build.
+ * Files: public/personal/life/share/roundup/year-<YYYY>/story-01.png … story-NN.png,
+ * reel.mp4 and story-1.mp4 …, cached under .cache/og/ at the same paths with deck.json
+ * (the props, for scripts/reel-preview.mjs). Nothing here fails the build.
  */
 import fs from 'node:fs/promises';
-import fss from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
 
 import { getSharp } from '../scripts/generate-og-images.mjs';
-import { buildYearStorySVG, footerBandSVG, STORY, BAND } from '../scripts/year-story-cards.mjs';
 import { storyContext } from './fitness-roundup-story.mjs';
 import { buildYearReview } from './fitness-year-review.mjs';
 import { TYPE_INKS } from './fitness-theme.mjs';
@@ -41,8 +38,7 @@ import { loadPhoto } from './fitness-og-images.mjs';
 import { clip } from './fitness-off-clock.mjs';
 
 /** Bump when the drawing or the encode changes in a way the SVG hash would not see. */
-export const DECK_VERSION = 'yr1';
-export const VIDEO_VERSION = 'yrv3';
+export const DECK_VERSION = 'yr2';
 
 const silentLogger = { info() {}, warn() {}, error() {}, debug() {} };
 /** @param {unknown} e */
@@ -306,116 +302,58 @@ async function photoData(url, photoDir, o) {
   return `data:image/jpeg;base64,${jpg.toString('base64')}`;
 }
 
-/**
- * Find ffmpeg: $FFMPEG, else `ffmpeg` on PATH, else ~/.local/bin/ffmpeg (the box's static
- * build, which a systemd-started deploy may not have on PATH). '' when there is none.
- * @param {Record<string, string|undefined>} [env]
- */
-export function findFfmpeg(env = process.env) {
-  if (env.FFMPEG !== undefined) return env.FFMPEG && fss.existsSync(env.FFMPEG) ? env.FFMPEG : '';
-  for (const dir of String(env.PATH || '').split(path.delimiter).filter(Boolean)) {
-    const p = path.join(dir, 'ffmpeg');
-    try { fss.accessSync(p, fss.constants.X_OK); return p; } catch { /* next */ }
-  }
-  const local = path.join(os.homedir(), '.local/bin/ffmpeg');
-  return fss.existsSync(local) ? local : '';
-}
-
-/** Seconds each card holds, the transition length, and the transitions in turn. */
-export const VIDEO = { first: 3.4, each: 3.0, last: 4.2, fade: 0.5, fps: 30, transitions: ['slideleft', 'fade', 'wipeleft', 'smoothleft', 'slideup', 'fade', 'wipeleft', 'slideleft'] };
-
-/**
- * The ffmpeg arguments for the story video: each card a slow zoom (in on odd cards, out
- * on even ones, from a 2× upscale so the motion does not judder), the cards joined with
- * xfade transitions, the link band overlaid still on top, H.264 yuv420p 30 fps faststart.
- * @param {string[]} cards PNG paths in order @param {string} band PNG of the link band (1080 wide)
- * @param {string} out @param {{ timing?: Partial<typeof VIDEO> }} [o]
- */
-export function videoArgs(cards, band, out, o = {}) {
-  const v = { ...VIDEO, ...(o.timing || {}) };
-  const n = cards.length;
-  const durs = cards.map((_, i) => (i === 0 ? v.first : i === n - 1 ? v.last : v.each));
-  const args = ['-hide_banner', '-loglevel', 'error', '-y'];
-  for (const c of cards) args.push('-i', c);
-  args.push('-loop', '1', '-i', band);
-  const { w, h } = STORY;
-  const parts = [];
-  cards.forEach((_, i) => {
-    const frames = Math.round(durs[i] * v.fps);
-    const zin = i % 2 === 0;
-    const z = zin ? `1+0.03*on/${frames}` : `1.03-0.03*on/${frames}`;
-    // The zoom's fixed point is the link band's centre, so the card's own band stays under the overlay.
-    const k = ((BAND.y + BAND.h / 2) / h).toFixed(4);
-    parts.push(`[${i}:v]scale=${w * 2}:${h * 2}:flags=lanczos,zoompan=z='${z}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*${k}':d=${frames}:s=${w}x${h}:fps=${v.fps},setsar=1,format=yuv420p[c${i}]`);
-  });
-  let last = 'c0';
-  let offset = 0;
-  for (let i = 1; i < n; i++) {
-    offset += durs[i - 1] - v.fade;
-    const t = v.transitions[(i - 1) % v.transitions.length];
-    parts.push(`[${last}][c${i}]xfade=transition=${t}:duration=${v.fade}:offset=${offset.toFixed(3)}[x${i}]`);
-    last = `x${i}`;
-  }
-  const total = durs.reduce((s, d) => s + d, 0) - v.fade * (n - 1);
-  parts.push(`[${n}:v]format=rgba[band]`, `[${last}][band]overlay=0:${BAND.y - BAND.pad}:shortest=1,format=yuv420p[out]`);
-  args.push('-filter_complex', parts.join(';'), '-map', '[out]', '-t', total.toFixed(3),
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p',
-    '-r', String(v.fps), '-movflags', '+faststart', out);
-  return { args, seconds: total };
-}
-
-/** @param {string} bin @param {string[]} args @param {number} timeoutMs */
-function run(bin, args, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let err = '';
-    p.stderr.on('data', (d) => { err = (err + d).slice(-4000); });
-    const timer = setTimeout(() => { p.kill('SIGKILL'); reject(new Error(`ffmpeg timed out after ${timeoutMs / 1000} s`)); }, timeoutMs);
-    p.on('error', (e) => { clearTimeout(timer); reject(e); });
-    p.on('close', (code) => { clearTimeout(timer); code === 0 ? resolve(undefined) : reject(new Error(`ffmpeg exited ${code}: ${err.trim().split('\n').slice(-3).join(' | ')}`)); });
-  });
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** @type {string | null} */
+let reelHash = null;
+/** sha1 over every file of the reel's source (reel/, bar the spike's reference copy), in path order. */
+async function reelSourceHash() {
+  if (reelHash) return reelHash;
+  const dir = path.join(ROOT, 'reel');
+  const files = (await fs.readdir(dir, { recursive: true, withFileTypes: true }))
+    .filter((d) => d.isFile() && d.name !== 'spike-reference.jsx')
+    .map((d) => path.relative(dir, path.join(d.parentPath ?? d.path, d.name)).split(path.sep).join('/'))
+    .sort();
+  const h = crypto.createHash('sha1');
+  for (const f of files) h.update(`${f}\n`).update(await fs.readFile(path.join(dir, f))).update('\n');
+  reelHash = h.digest('hex');
+  return reelHash;
 }
 
 /**
- * Encode the deck as story.mp4 (cached by the cards' hashes).
- * @param {{ cards: string[], band: string, out: string, cachePath: string, key: string, ffmpeg?: string, logger?: any, timing?: Partial<typeof VIDEO>, timeoutMs?: number }} o
- * @returns {Promise<{ cached: boolean, seconds: number } | null>}
+ * The deck with its photos embedded: Chrome never fetches. A photo that will not load is ''.
+ * @param {any} deck @param {string} photoDir @param {{ fetchImpl?: typeof fetch, offline?: boolean }} o @param {any} logger
  */
-export async function encodeStoryVideo(o) {
-  const logger = o.logger || silentLogger;
-  const bin = o.ffmpeg ?? findFfmpeg();
-  if (!bin) { logger.warn('Year story video skipped: no ffmpeg (set FFMPEG or put ffmpeg on PATH)'); return null; }
-  const hash = sha([VIDEO_VERSION, o.key, JSON.stringify(o.timing || {})].join('\n'));
-  const { args, seconds } = videoArgs(o.cards, o.band, o.out, { timing: o.timing });
-  await fs.mkdir(path.dirname(o.out), { recursive: true });
-  if (await exists(o.cachePath)) {
-    let hit = false;
-    try { hit = (await fs.readFile(`${o.cachePath}.sha1`, 'utf8')).trim() === hash; } catch { hit = false; }
-    if (hit) { await fs.copyFile(o.cachePath, o.out); return { cached: true, seconds }; }
+async function embedPhotos(deck, photoDir, o, logger) {
+  /** @type {Map<string, Promise<string>>} */
+  const seen = new Map();
+  const data = (/** @type {string} */ url) => {
+    if (!url) return Promise.resolve('');
+    if (!seen.has(url)) seen.set(url, photoData(url, photoDir, o).catch((e) => { logger.debug(`year deck: photo unavailable (${errMsg(e)})`); return ''; }));
+    return /** @type {Promise<string>} */ (seen.get(url));
+  };
+  const cards = [];
+  for (const c of deck.cards) {
+    if (c.id === 'cover') cards.push({ ...c, photos: await Promise.all((c.photos || []).map(async (/** @type {any} */ p) => ({ ...p, url: await data(p.url) }))) });
+    else if (c.id === 'start') cards.push({ ...c, first: c.first && { ...c.first, photo: await data(c.first.photo) }, last: c.last && { ...c.last, photo: await data(c.last.photo) } });
+    else cards.push(c);
   }
-  try {
-    await run(bin, args, o.timeoutMs ?? 300_000);
-  } catch (e) {
-    logger.warn(`Year story video failed: ${errMsg(e)}`);
-    await fs.rm(o.out, { force: true });
-    return null;
-  }
-  await fs.mkdir(path.dirname(o.cachePath), { recursive: true });
-  await fs.copyFile(o.out, o.cachePath);
-  await fs.writeFile(`${o.cachePath}.sha1`, hash);
-  return { cached: false, seconds };
+  return { ...deck, cards };
 }
+
+/** @type {Promise<string> | null} */
+let chromeOnce = null;
 
 /**
  * @typedef {{ n: number, id: string, label: string, url: string, file: string, w: number, h: number }} DeckCard
- * @typedef {{ key: string, year: number, link: string, href: string, title: string, cards: DeckCard[], count: number,
- *   video: { url: string, file: string, seconds: number, poster: string } | null }} YearDeck
+ * @typedef {{ reel: { url: string, file: string, seconds: number, poster: string }, story: { url: string, file: string, seconds: number, part: number }[] }} DeckVideo
+ * @typedef {{ key: string, year: number, link: string, href: string, title: string, cards: DeckCard[], count: number, video: DeckVideo | null }} YearDeck
  */
 
 /**
- * Render one year's deck and its video.
+ * Render one year's reel: the cards, the Reel cut and the Story parts.
  * @param {any} review @param {{ key: string, url?: string, siteUrl?: string, outDir?: string, cacheDir?: string, urlBase?: string,
- *   logger?: any, fetchImpl?: typeof fetch, offline?: boolean, video?: boolean, ffmpeg?: string, timing?: Partial<typeof VIDEO> }} opts
+ *   logger?: any, fetchImpl?: typeof fetch, offline?: boolean, chrome?: string, serveUrl?: string,
+ *   render?: typeof import('./fitness-year-reel.mjs').renderReel }} opts
  * @returns {Promise<YearDeck & { rendered: number, cached: number }>}
  */
 export async function renderYearDeck(review, opts) {
@@ -423,69 +361,53 @@ export async function renderYearDeck(review, opts) {
   const outDir = opts.outDir || 'public/personal/life/share';
   const cacheDir = opts.cacheDir || '.cache/og';
   const urlBase = (opts.urlBase || '/life/share').replace(/\/+$/, '');
-  const photoDir = path.join(cacheDir, 'photos');
-  const sharp = await getSharp();
-  const deck = yearDeckModel(review, { url: opts.url, siteUrl: opts.siteUrl });
+  const model = yearDeckModel(review, { url: opts.url, siteUrl: opts.siteUrl });
   const relDir = path.posix.join('roundup', opts.key);
-  let rendered = 0, cached = 0;
-  /** @type {DeckCard[]} */
-  const cards = [];
-  /** @type {string[]} */
-  const hashes = [];
-  /** @type {string[]} */
-  const paths = [];
-  for (const card of deck.cards) {
-    const name = `story-${String(card.n).padStart(2, '0')}.png`;
-    const rel = path.posix.join(relDir, name);
-    const outPath = path.join(outDir, rel);
-    const cachePath = path.join(cacheDir, rel);
+  const cache = path.join(cacheDir, relDir);
+  const out = path.join(outDir, relDir);
+  const base = { key: opts.key, year: model.year, link: model.link, href: model.href, title: `${model.year} in review` };
+  try {
+    const deck = await embedPhotos(model, path.join(cacheDir, 'photos'), opts, logger);
+    await fs.mkdir(cache, { recursive: true });
+    await fs.writeFile(path.join(cache, 'deck.json'), JSON.stringify(deck));
+    const hash = sha([DECK_VERSION, await reelSourceHash(), JSON.stringify(deck)].join('\n'));
+    /** @type {{ cards: { name: string, n: number, id: string }[], reel: { name: string, seconds: number }, story: { name: string, seconds: number, part: number }[] } | null} */
+    let made = null;
+    let hit = false;
     try {
-      const { svg, photos } = buildYearStorySVG(deck, card);
-      const hash = sha([DECK_VERSION, svg, ...photos].join('\n'));
-      let hit = false;
-      if (await exists(cachePath)) {
-        try { hit = (await fs.readFile(`${cachePath}.sha1`, 'utf8')).trim() === hash; } catch { hit = false; }
+      if ((await fs.readFile(path.join(cache, 'reel.sha1'), 'utf8')).trim() === hash) {
+        made = JSON.parse(await fs.readFile(path.join(cache, 'reel.json'), 'utf8'));
+        for (const f of [...(made?.cards || []), made?.reel, ...(made?.story || [])]) await fs.access(path.join(cache, /** @type {any} */ (f).name));
+        hit = true;
       }
-      await fs.mkdir(path.dirname(outPath), { recursive: true });
-      if (hit) {
-        await fs.copyFile(cachePath, outPath);
-        cached++;
-      } else {
-        let full = svg;
-        for (let i = 0; i < photos.length; i++) {
-          let data = '';
-          try { data = await photoData(photos[i], photoDir, opts); } catch (e) { logger.debug(`year deck ${rel}: photo unavailable (${errMsg(e)})`); }
-          full = full.split(`__PHOTO_${i}__`).join(data);
-        }
-        // A photo that would not load leaves its frame empty: drop the image element.
-        full = full.replace(/<image [^>]*href=""[^>]*\/>/g, '');
-        await sharp(Buffer.from(full)).resize(STORY.w, STORY.h).png({ compressionLevel: 9, ...(photos.length ? {} : { palette: true, quality: 92 }) }).toFile(outPath);
-        await fs.mkdir(path.dirname(cachePath), { recursive: true });
-        await fs.copyFile(outPath, cachePath);
-        await fs.writeFile(`${cachePath}.sha1`, hash);
-        rendered++;
-      }
-      hashes.push(hash);
-      paths.push(outPath);
-      cards.push({ n: card.n, id: card.id, label: card.label, url: `${urlBase}/${rel}`, file: `${opts.key}-${String(card.n).padStart(2, '0')}-${card.id}.png`, w: STORY.w, h: STORY.h });
-    } catch (e) {
-      logger.warn(`year deck card ${rel} failed: ${errMsg(e)}`);
+    } catch { hit = false; }
+    if (!hit) {
+      const reel = await import('./fitness-year-reel.mjs');
+      const chrome = opts.chrome ?? await (chromeOnce ??= reel.ensureChrome(logger).catch((e) => { chromeOnce = null; throw e; }));
+      const serveUrl = opts.serveUrl ?? await reel.bundleReel();
+      for (const f of await fs.readdir(cache)) if (/^(story-\d+\.(png|mp4)|reel\.(mp4|json|sha1))$/.test(f)) await fs.rm(path.join(cache, f));
+      const r = await (opts.render || reel.renderReel)({ deck, outDir: cache, chrome, serveUrl, logger });
+      made = {
+        cards: r.cards.map((c) => ({ name: path.basename(c.path), n: c.n, id: c.id })),
+        reel: { name: path.basename(r.reel.path), seconds: r.reel.seconds },
+        story: r.story.map((x) => ({ name: path.basename(x.path), seconds: x.seconds, part: x.part })),
+      };
+      await fs.writeFile(path.join(cache, 'reel.json'), JSON.stringify(made));
+      await fs.writeFile(path.join(cache, 'reel.sha1'), hash);
     }
+    const m = /** @type {NonNullable<typeof made>} */ (made);
+    await fs.mkdir(out, { recursive: true });
+    for (const f of [...m.cards, m.reel, ...m.story]) await fs.copyFile(path.join(cache, f.name), path.join(out, f.name));
+    const label = new Map(deck.cards.map((/** @type {any} */ c) => [c.id, c.label]));
+    /** @type {DeckCard[]} */
+    const cards = m.cards.map((c) => ({ n: c.n, id: c.id, label: label.get(c.id) || c.id, url: `${urlBase}/${relDir}/${c.name}`, file: `${opts.key}-${String(c.n).padStart(2, '0')}-${c.id}.png`, w: 1080, h: 1920 }));
+    const video = cards.length ? {
+      reel: { url: `${urlBase}/${relDir}/${m.reel.name}`, file: `${opts.key}-reel.mp4`, seconds: Math.round(m.reel.seconds), poster: cards[0].url },
+      story: m.story.map((x) => ({ url: `${urlBase}/${relDir}/${x.name}`, file: `${opts.key}-story-${x.part}.mp4`, seconds: Math.round(x.seconds), part: x.part })),
+    } : null;
+    return { ...base, cards, count: cards.length, video, rendered: hit ? 0 : cards.length, cached: hit ? cards.length : 0 };
+  } catch (e) {
+    logger.warn(`Year deck ${opts.key}: render failed: ${errMsg(e)}`);
+    return { ...base, cards: [], count: 0, video: null, rendered: 0, cached: 0 };
   }
-
-  /** @type {YearDeck['video']} */
-  let video = null;
-  if (opts.video !== false && cards.length === deck.cards.length && cards.length >= 2) {
-    const bandPath = path.join(cacheDir, relDir, 'band.png');
-    const bandSvg = footerBandSVG(deck);
-    await fs.mkdir(path.dirname(bandPath), { recursive: true });
-    await sharp(Buffer.from(bandSvg)).png().toFile(bandPath);
-    const rel = path.posix.join(relDir, 'story.mp4');
-    const r = await encodeStoryVideo({
-      cards: paths, band: bandPath, out: path.join(outDir, rel), cachePath: path.join(cacheDir, rel),
-      key: [...hashes, sha(bandSvg)].join(','), ffmpeg: opts.ffmpeg, logger, timing: opts.timing,
-    });
-    if (r) video = { url: `${urlBase}/${rel}`, file: `${opts.key}-in-review.mp4`, seconds: Math.round(r.seconds), poster: cards[0].url };
-  }
-  return { key: opts.key, year: deck.year, link: deck.link, href: deck.href, title: `${deck.year} in review`, cards, count: cards.length, video, rendered, cached };
 }

@@ -19,7 +19,7 @@
  *
  * The output must stay byte-stable: the rendered PNG/JPEG is cached in .cache/og keyed by
  * a hash of this SVG, so any change here re-renders (and re-uploads) every OG image.
- * The year in review's story cards (scripts/year-story-cards.mjs) borrow the text helpers.
+ * (The year in review's story deck is the Remotion reel now: reel/, tasks/fitness-year-reel.mjs.)
  */
 import { xmlEsc } from './generate-og-images.mjs';
 
