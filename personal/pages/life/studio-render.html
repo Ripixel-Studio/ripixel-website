@@ -44,6 +44,22 @@
   function fonts(f) {
     return Promise.all([document.fonts.load(f.dw + ' 80px ' + f.df), document.fonts.load(f.lw + ' 24px ' + f.lf)]).catch(function () {}).then(function () { return document.fonts.ready; });
   }
+  // The web-font CSS to embed, once per font pair: html-to-image would otherwise re-read the
+  // Google Fonts stylesheet on every PNG (~1 s each). Pieces only use the pair's two families.
+  var fontCss = {};
+  function embedCss(f, s) {
+    if (!fontCss[f.id]) {
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;';
+      // Literal family names: html-to-image reads an inline font-family before the computed one, so var(--df) would match nothing.
+      var a = document.createElement('span'), b = document.createElement('span');
+      a.style.fontFamily = f.df; b.style.fontFamily = f.lf; a.textContent = 'A'; b.textContent = 'a';
+      probe.appendChild(a); probe.appendChild(b);
+      document.body.appendChild(probe);
+      fontCss[f.id] = window.htmlToImage.getFontEmbedCSS(probe).then(function (css) { probe.remove(); return css; }, function (e) { probe.remove(); delete fontCss[f.id]; throw e; });
+    }
+    return fontCss[f.id];
+  }
   var queue = Promise.resolve();  // one render at a time: they share the offscreen stage
   var ops = {
     pieces: function (q) {
@@ -58,11 +74,11 @@
         if (!p || !OV.available(p, d)) throw new Error('Piece ' + q.piece + ' does not render for ' + q.id);
         var f = OV.FONTS.find(function (x) { return x.id === q.font; }) || OV.FONTS[0];
         var s = { font: f.id, tone: q.tone === 'dark' ? 'dark' : 'light', fade: ['none', 'glow', 'band'].indexOf(q.fade) >= 0 ? q.fade : 'none', str: q.str == null ? 60 : Math.max(0, Math.min(100, +q.str)) };
-        return fonts(f).then(function () {
+        return fonts(f).then(function () { return embedCss(f, s); }).then(function (css) {
           off.innerHTML = '<div class="stage t-' + s.tone + '" style="position:relative;transform:none;height:auto;width:1080px;box-sizing:border-box;padding:200px 80px;' + OV.vars(s) + '">' + OV.pieceHtml(p, d, s) + '</div>';
           var node = off.firstElementChild; OV.fitText(off);
           var w = node.offsetWidth, h = node.offsetHeight;
-          return window.htmlToImage.toPng(node, { pixelRatio: 1 }).then(function (png) { off.innerHTML = ''; return { png: png, w: w, h: h }; });
+          return window.htmlToImage.toPng(node, { pixelRatio: 1, fontEmbedCSS: css }).then(function (png) { off.innerHTML = ''; return { png: png, w: w, h: h }; });
         });
       });
     },
