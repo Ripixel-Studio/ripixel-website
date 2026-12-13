@@ -45,3 +45,79 @@ describe('the reel timeline', () => {
     assert.deepEqual(timeline(deckOf(['cover', 'mystery', 'next'])).map((s) => s.id), ['cover', 'next']);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Rendering (tasks/fitness-year-reel.mjs)
+
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { findChrome, CHROME_REL } from './fitness-year-reel.mjs';
+import { buildYearReview } from './fitness-year-review.mjs';
+import { storyContext } from './fitness-roundup-story.mjs';
+import { yearDeckModel } from './fitness-year-share.mjs';
+
+describe('finding Chrome', () => {
+  test('REMOTION_CHROME that does not exist, and nothing at home: none', async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), 'reel-home-'));
+    assert.equal(findChrome({ REMOTION_CHROME: '/nope/chrome' }, home), '');
+  });
+  test('the copy under ~/.cache/remotion is found', async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), 'reel-home-'));
+    const p = path.join(home, CHROME_REL);
+    await fs.mkdir(path.dirname(p), { recursive: true });
+    await fs.writeFile(p, '');
+    assert.equal(findChrome({}, home), p);
+  });
+  test('REMOTION_CHROME wins when it exists', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'reel-chrome-'));
+    const p = path.join(dir, 'chrome');
+    await fs.writeFile(p, '');
+    assert.equal(findChrome({ REMOTION_CHROME: p }, '/nowhere'), p);
+  });
+});
+
+/** A small year with photos off: enough for the cover, the numbers and the days. */
+function fixtureDeck() {
+  const e = (/** @type {string} */ slug, /** @type {string} */ t, /** @type {any} */ x = {}) => ({ slug, showcaseId: slug, title: slug, activityType: 'ACTIVITY_TYPE_RUN', tag: 'run', startTime: t, durationSeconds: 3600, distanceMeters: 5000, photoUrls: [], ...x });
+  const entries = [e('a', '2026-01-03T09:00:00Z'), e('b', '2026-02-04T07:00:00Z', { tag: 'strength', activityType: 'ACTIVITY_TYPE_WEIGHT_TRAINING', distanceMeters: 0, totalWeightKg: 4000 }), e('c', '2026-05-08T18:00:00Z')];
+  const files = entries.map((x) => ({ slug: x.slug, entry: x, activity: { title: x.title, startTime: x.startTime } }));
+  const year = { key: 'year-2026', roundup: { periodType: 'ROUNDUP_PERIOD_TYPE_YEAR', periodStart: '2026-01-01T00:00:00Z', periodEnd: '2027-01-01T00:00:00Z' } };
+  const deck = yearDeckModel(buildYearReview(year, storyContext({ files, entries, roundupFiles: [year] })));
+  const keep = deck.cards.filter((c) => ['cover', 'numbers', 'days'].includes(c.id));
+  return { ...deck, cards: keep.map((c, i) => ({ ...c, n: i + 1, outOf: keep.length })) };
+}
+
+/** @param {string} file */
+const probe = (file) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height,r_frame_rate:format=duration', '-of', 'json', file], { encoding: 'utf8' }));
+const canRender = (() => { try { execFileSync('ffprobe', ['-version'], { stdio: 'ignore' }); return Boolean(findChrome()); } catch { return false; } })();
+
+describe('rendering the reel', () => {
+  test('a three-scene year: the Reel, one Story part, a card per scene, frame 0 not blank', { skip: !canRender && 'no Chrome or ffprobe on this machine', timeout: 600_000 }, async () => {
+    const { renderReel, bundleReel } = await import('./fitness-year-reel.mjs');
+    const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'reel-out-'));
+    const deck = fixtureDeck();
+    const r = await renderReel({ deck, outDir, chrome: findChrome(), serveUrl: await bundleReel() });
+    const total = totalFrames(timeline(deck));
+    const p = probe(r.reel.path);
+    const v = p.streams.find((/** @type {any} */ s) => s.codec_type === 'video');
+    assert.equal(v.width, 1080);
+    assert.equal(v.height, 1920);
+    assert.equal(v.r_frame_rate, '30/1');
+    assert.equal(p.streams.filter((/** @type {any} */ s) => s.codec_type === 'audio').length, 1);
+    assert.ok(Math.abs(Number(p.format.duration) - total / 30) < 0.1, `duration ${p.format.duration} vs ${total / 30}`);
+    assert.equal(r.story.length, 1);
+    assert.deepEqual(r.cards.map((c) => c.id), ['cover', 'numbers', 'days']);
+    assert.match(path.basename(r.cards[0].path), /^story-01\.png$/);
+    const { getSharp } = await import('../scripts/generate-og-images.mjs');
+    const sharp = await getSharp();
+    const meta = await sharp(r.cards[0].path).metadata();
+    assert.equal(meta.width, 1080);
+    assert.equal(meta.height, 1920);
+    const first = path.join(outDir, 'frame0.png');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', r.reel.path, '-frames:v', '1', first]);
+    const stats = await sharp(first).stats();
+    assert.ok(stats.channels.some((c) => c.stdev > 10), 'frame 0 has something on it');
+  });
+});

@@ -36,11 +36,16 @@
     "devDependencies": {
         "@fontsource/anton": "^5.2.7",
         "@fontsource/jetbrains-mono": "^5.2.8",
+        "@remotion/bundler": "4.0.545",
+        "@remotion/renderer": "4.0.545",
         "commit-and-tag-version": "^13.3.0",
         "firebase-tools": "^15.0.0",
         "html-to-image": "^1.11.13",
         "leaflet": "1.9.4",
         "nodemon": "^3.0.0",
+        "react": "18.3.1",
+        "react-dom": "18.3.1",
+        "remotion": "4.0.545",
         "sharp": "^0.35.5",
         "skier": "git+https://github.com/Ripixel-Studio/skier.git#ad8178372e1679c9ebb7ca0be2266ef223eefae2"
     }
