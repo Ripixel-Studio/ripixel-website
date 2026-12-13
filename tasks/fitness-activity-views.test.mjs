@@ -400,10 +400,6 @@ describe('task', () => {
       const globals = {
         fitnessIndex: data.index, fitnessActivities: [...data.activities, ...kinds], fitnessRoundups: [], year: 2026, cacheHash: 'x', siteUrl: 'https://james.ripixel.co.uk',
         fitnessOgImages: { activity: { 'colwick-parkrun-2026-10-17': 'https://james.ripixel.co.uk/life/og/activity/colwick-parkrun-2026-10-17.png' }, roundup: {} },
-        fitnessShareCards: { activity: { 'colwick-parkrun-2026-10-17': { title: 'Colwick parkrun #87', shapes: [
-          { shape: 'story', label: 'Story', w: 1080, h: 1920, variants: [{ id: 'photo-1', label: 'Photo 1', url: '/life/share/activity/c/story-photo-1.jpg', file: 'c-story.jpg' }, { id: 'ink', label: 'Colour', url: '/life/share/activity/c/story-ink.png', file: 'c-story-ink.png' }] },
-          { shape: 'landscape', label: 'Landscape', w: 1200, h: 630, variants: [{ id: 'photo-1', label: 'Photo 1', url: '/life/share/activity/c/landscape-photo-1.jpg', file: 'c-landscape.jpg' }] },
-        ] } }, event: {}, roundup: {} },
       };
       const [activityPages] = lifePageTasks({ outDir: tmp, siteUrl: globals.siteUrl });
       await runSkierTasks([fitnessActivityViewsTask(), activityPages], globals);

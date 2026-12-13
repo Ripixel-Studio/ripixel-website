@@ -17,7 +17,7 @@
  * the cache hash sees the photo URLs, not their bytes.
  */
 import { xmlEsc } from './generate-og-images.mjs';
-import { antonW, monoW, clipMono, fitAnton, PAPER, INK } from './share-cards.mjs';
+import { antonW, monoW, clipMono, fitAnton, PAPER, INK } from './fitness-og-cards.mjs';
 
 export const STORY = { w: 1080, h: 1920 };
 /** Instagram's UI bands: nothing that matters above top or below bottom. */

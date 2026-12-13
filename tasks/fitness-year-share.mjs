@@ -12,12 +12,12 @@
  *
  *   yearDeckModel   review → the deck: what goes on each card (pure; drawn by
  *                   scripts/year-story-cards.mjs)
- *   withYearReview  the year roundup's ordinary share card (and so its og:image) with the
+ *   withYearReview  the year roundup's OG card (tasks/fitness-og-images.mjs) with the
  *                   review's numbers in place of the empty year file's zeros
  *   yearReviewsFor  the reviews for the build's year roundups, built the way the roundup
  *                   view task builds them
- *   renderYearDeck  the PNGs, cached like the other share cards (keyed by a hash of each
- *                   card's SVG and its photo URLs), then the video
+ *   renderYearDeck  the PNGs, cached like the OG images (keyed by a hash of each card's
+ *                   SVG and its photo URLs), then the video
  *   encodeStoryVideo  an H.264 MP4 from the deck with ffmpeg: a slow zoom per card, a
  *                   transition between cards, the link band held still over the whole
  *                   thing. No ffmpeg (FFMPEG, PATH, ~/.local/bin): logged, no video.
@@ -202,13 +202,13 @@ export function yearDeckModel(review, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// The ordinary year share card (and og:image), with the review's numbers
+// The year's OG card, with the review's numbers
 
 /**
- * The year roundup's share model with the review in place of the year file: its totals,
- * its active days and its PB count, every day on the heatmap, and the cover photos as
- * the background. Leaves the model alone when the review has nothing.
- * @param {any} model  roundupShareModel's output for a year
+ * The year roundup's OG model with the review in place of the year file: its totals,
+ * every day on the heatmap, and the cover photos as the background. Leaves the model
+ * alone when the review has nothing.
+ * @param {any} model  roundupOgModel's output for a year
  * @param {any} review buildYearReview's output
  */
 export function withYearReview(model, review) {
@@ -235,15 +235,8 @@ export function withYearReview(model, review) {
   return {
     ...model,
     totals,
-    sessions: Number(byKey.get('sessions')?.value) || model.sessions,
-    activeDays: Number(review.days?.active) || model.activeDays,
-    prCount: Number(review.pbs?.total) || model.prCount,
-    isPB: Number(review.pbs?.total) > 0 || model.isPB,
     calendar: days.length ? { type: 'year', days, months } : model.calendar,
     photos,
-    // The year file's PR list and comparison are empty or stale until FitGlue sums the year.
-    prs: [],
-    vs: null,
   };
 }
 

@@ -642,13 +642,13 @@ export function heroLayout(dims) {
  * sections in personal/templates/activity.html.
  * @param {any} file     an element of `fitnessActivities` (activity file + indexEntry)
  * @param {any} index    `fitnessIndex`
- * @param {{ siteUrl?: string, ogCard?: string, share?: any, hyrox?: import('./fitness-hyrox.mjs').HyroxHistory|null,
+ * @param {{ siteUrl?: string, ogCard?: string, hyrox?: import('./fitness-hyrox.mjs').HyroxHistory|null,
  *   photoDims?: Record<string, { w: number, h: number }>, activityHistory?: import('./fitness-activity-kinds.mjs').ActivityHistory|null, maxHr?: number,
  *   legMedia?: any }} [opts]  `legMedia` is hyrox-legs.json (fitnessFetch's hyroxLegMedia).
  *   `ogCard` is the rendered OG card URL from tasks/fitness-og-images.mjs; when set it is the og:image,
  *   else first photo → section card. `hyrox` is buildHyroxHistory(fitnessActivities), for PBs
  *   per division, race weekends and the PB chase. `photoDims` (fitnessPhotoDims) lays the hero out by the
- *   picture's shape. `share` is the page's Share-button entry (fitnessShareCards.activity[slug], F5.4).
+ *   picture's shape.
  *   `activityHistory` is buildActivityHistory(fitnessActivities) (best efforts, last time per exercise, the
  *   practice so far) and `maxHr` inferMaxHr(fitnessActivities) (the effort ribbon's zone edges).
  */
@@ -902,7 +902,7 @@ export function buildActivityView(file, index, opts = {}) {
       owner: String(activity.ownerDisplayName ?? index?.profile?.displayName ?? 'James').toUpperCase(),
       locationName: locationName.toUpperCase(),
       links: buildLinks(file?.links),
-      // `anchors` feed the share cards, the Atom feed and the race weekend (unchanged); the
+      // `anchors` feed the OG card, the Atom feed and the race weekend (unchanged); the
       // page leads with `headline`, the kind's own numbers, never padded with a dash.
       anchors: race ? raceAnchors(race, avgBpm) : anchorStats({ category, distanceM, durationS, avgBpm, maxBpm, calories, pace, speedKmh, sets, volumeKg, prCount, icon }),
       headline: race ? raceAnchors(race, avgBpm) : kindAnchors(kind, { durationS, distanceM, avgBpm, maxBpm, calories, pace, speedKmh, sets, reps, volumeKg, topKg, hotMinutes, elevationM: num(entry.elevationGainM), practice }),
@@ -936,7 +936,6 @@ export function buildActivityView(file, index, opts = {}) {
       footerChips,
       ogImage,
       ogDescription,
-      share: opts.share || null,
     },
   };
 }
@@ -972,8 +971,7 @@ export function fitnessActivityViewsTask() {
           continue;
         }
         const ogCard = g.fitnessOgImages?.activity?.[String(slug)];
-        const share = g.fitnessShareCards?.activity?.[String(slug)];
-        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, share, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr, legMedia: g.hyroxLegMedia }));
+        pages.push(buildActivityView(file, g.fitnessIndex, { siteUrl: g.siteUrl, ogCard, hyrox, photoDims: g.fitnessPhotoDims, activityHistory, maxHr, legMedia: g.hyroxLegMedia }));
       }
       const kinds = pages.reduce((/** @type {Record<string, number>} */ m, p) => ({ ...m, [p.act.kind]: (m[p.act.kind] ?? 0) + 1 }), {});
       ctx.logger.info(`Activity views: ${pages.length} of ${activities.length} (${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}; max HR ${maxHr})`);

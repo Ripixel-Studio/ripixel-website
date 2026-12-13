@@ -8,12 +8,11 @@
  *      section, committed under personal/assets/images/. Re-render them with
  *        node scripts/generate-og-images.mjs
  *
- *   2. Fitness share cards (F5.4) — Story, Square and Landscape per activity,
- *      race weekend and roundup, the landscape one doubling as the page's OG
- *      image. Drawn by scripts/share-cards.mjs, rendered at build time by
- *      tasks/fitness-og-images.mjs into public/personal/life/share/ and cached
- *      in .cache/og/. This file lends them its fonts and xmlEsc. Preview the
- *      fitness set without a full build with
+ *   2. Fitness OG cards — one per activity, race weekend and roundup, the
+ *      page's og:image. Drawn by scripts/fitness-og-cards.mjs, rendered at build time
+ *      by tasks/fitness-og-images.mjs into public/personal/life/share/ and
+ *      cached in .cache/og/. This file lends them its fonts and xmlEsc. Preview
+ *      the fitness set without a full build with
  *        node scripts/generate-og-images.mjs --fitness [outDir]
  *      (data comes from the same live → cache → fixtures chain as the build).
  *
@@ -303,10 +302,10 @@ async function renderSections() {
 /** @param {string} outDir */
 async function renderFitness(outDir) {
   const { loadFitnessData } = await import('../tasks/fitness-fetch.mjs');
-  const { renderFitnessCards } = await import('../tasks/fitness-og-images.mjs');
+  const { renderOgImages } = await import('../tasks/fitness-og-images.mjs');
   const data = await loadFitnessData({ logger: console });
   console.log(`fitness data: ${data.source} (${data.activities.length} activities, ${data.roundups.length} roundups)`);
-  const result = await renderFitnessCards({
+  const result = await renderOgImages({
     activities: data.activities,
     roundups: data.roundups,
     index: data.index,

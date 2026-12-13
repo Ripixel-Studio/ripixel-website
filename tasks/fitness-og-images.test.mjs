@@ -1,7 +1,7 @@
 // @ts-check
 // Run with `npm test`. The render tests go through sharp for real (a card ≈ 50–150 ms).
-// Share cards (F5.4): models (fitness-share-models), drawing (scripts/share-cards),
-// scope, backgrounds, rendering, cache and manifest (fitness-og-images).
+// OG cards: models (fitness-og-models), drawing (scripts/og-cards), backgrounds,
+// rendering and cache (fitness-og-images).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -10,9 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-import { renderFitnessCards, fitnessOgImagesTask, cardJobs, isFullScope, variantsFor, RENDER_VERSION } from './fitness-og-images.mjs';
-import { activityShareModel, roundupShareModel, parkrunHistory, parseClock, splitsOf, topSets, prBoxes, roundupCalendar } from './fitness-share-models.mjs';
-import { buildShareSVG, fitDisplay, clipMono, monoW, antonW, SHAPES, SHAPE_ORDER, lighten, shortSegment, watermark, cardTheme } from '../scripts/share-cards.mjs';
+import { renderOgImages, fitnessOgImagesTask, ogJobs, backgroundsFor, RENDER_VERSION } from './fitness-og-images.mjs';
+import { activityOgModel, roundupOgModel, parkrunHistory, parseClock, splitsOf, topSets, sessionPrs, roundupCalendar } from './fitness-og-models.mjs';
+import { buildOgSVG, fitDisplay, clipMono, monoW, antonW, OG, lighten, shortSegment, watermark, cardTheme } from '../scripts/fitness-og-cards.mjs';
 import { buildSectionSVG, woffToSfnt, ensureFonts, getSharp, PAGES } from '../scripts/generate-og-images.mjs';
 import { TYPE_INKS } from './fitness-theme.mjs';
 import { loadFitnessData } from './fitness-fetch.mjs';
@@ -21,8 +21,6 @@ import { resolveNeighbours } from './fitness-roundup-views.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = path.join(REPO, 'fixtures', 'fitness');
 const require = createRequire(import.meta.url);
-/** The fixtures are from 12–18 Oct 2026; "now" a few days later keeps them all recent. */
-const NOW = Date.parse('2026-10-20T12:00:00Z');
 
 async function fixtures() {
   return loadFitnessData({ env: {}, source: 'fixtures', fixturesDir: FIXTURES });
@@ -68,16 +66,15 @@ describe('theme', () => {
 });
 
 describe('models', () => {
-  test('parkrun: position, count, age grade; the PB badge; splits and route carried', async () => {
+  test('parkrun: the numbers, the PB badge; splits and route carried', async () => {
     const { activities, index } = await fixtures();
-    const m = activityShareModel(find(activities, 'colwick-parkrun-2026-10-17'), index, { parkruns: parkrunHistory(activities) });
+    const m = activityOgModel(find(activities, 'colwick-parkrun-2026-10-17'), index, { parkruns: parkrunHistory(activities) });
     assert.equal(m?.template, 'parkrun');
     assert.equal(m?.pill, 'PARKRUN');
     assert.equal(m?.kicker, 'parkrun · Colwick parkrun');
     assert.deepEqual(m?.stats.map((s) => s.label), ['distance', 'time', 'avg pace', 'avg hr']);
-    assert.equal(m?.parkrun.position.startsWith('#'), true);
-    assert.equal(m?.isPB, true);
     assert.equal(m?.badge.kind, 'pb');
+    assert.ok(Array.isArray(m?.splits));
     assert.ok(m?.route.length > 10);
     assert.deepEqual(m?.photos, ['https://storage.googleapis.com/fitglue-server-prod-showcase-assets/activity_photos/kQ2v9bX1ZtNcR4mL8pW6yHdE3aF7/act_01JA9W3K2QX7/finish-funnel_p.jpg']);
   });
@@ -87,42 +84,37 @@ describe('models', () => {
     f.activity.enrichments.parkrun.isTimePb = false;
     f.activity.enrichments.personalRecords = { records: [] };
     const history = [{ slug: 'older', date: Date.parse('2026-09-01T09:00:00Z'), seconds: 19 * 60 + 30 }, ...parkrunHistory([f])];
-    const m = activityShareModel(f, index, { parkruns: history });
+    const m = activityOgModel(f, index, { parkruns: history });
     assert.deepEqual(m?.badge, { kind: 'gap', tone: 'loss', text: '+0:22 vs PB 19:30' });
   });
-  test('strength (Hevy): top sets heaviest first by volume, the session PBs heaviest-lift first', async () => {
+  test('strength (Hevy): top sets heaviest first by volume; the badge names the heaviest-lift PB first', async () => {
     const { activities, index } = await fixtures();
-    const m = activityShareModel(find(activities, 'push-day-2026-10-13'), index);
+    const m = activityOgModel(find(activities, 'push-day-2026-10-13'), index);
     assert.equal(m?.template, 'strength');
     assert.ok(m?.topSets.length >= 2);
     assert.match(m?.topSets[0].value, /kg × \d+|reps|:/);
     assert.equal(m?.topSets.find((/** @type {any} */ s) => /bench/i.test(s.name))?.tag, 'PB');
-    assert.deepEqual(m?.prs.map((/** @type {any} */ p) => [p.name, p.metric, p.value, p.unit, p.delta]), [
-      ['Bench Press (Barbell)', 'EST. 1RM', '100', 'kg', '+2.5 kg'],
-      ['Bench Press (Barbell)', 'BEST SET', '640', 'kg', '+40 kg'],
-    ]);
+    assert.deepEqual(m?.badge, { kind: 'pb', text: '2 personal records' });
   });
   test('a ride is "other": four numbers, the route', async () => {
     const { activities, index } = await fixtures();
-    const m = activityShareModel(find(activities, 'evening-ride-to-the-reservoir-2026-10-15'), index);
+    const m = activityOgModel(find(activities, 'evening-ride-to-the-reservoir-2026-10-15'), index);
     assert.equal(m?.template, 'other');
     assert.equal(m?.stats.length, 4);
     assert.ok(m?.route.length > 10);
-    assert.equal(m?.isPB, false);
+    assert.equal(m?.badge.kind, '');
   });
-  test('roundup: totals, sport families, a week of calendar cells, the comparison', async () => {
+  test('roundup: totals, a week of calendar cells', async () => {
     const { roundups } = await fixtures();
-    const m = roundupShareModel(roundups[0], roundupCtx(roundups));
+    const m = roundupOgModel(roundups[0], roundupCtx(roundups));
     assert.equal(m.template, 'roundup');
     assert.equal(m.title, 'WEEK 42');
     assert.equal(m.pill, 'WEEKLY ROUNDUP');
     assert.equal(m.calendar.type, 'week');
     assert.equal(m.calendar.days.length, 7);
-    assert.ok(m.sports.length >= 1 && m.sports.every((s) => /^#[0-9A-F]{6}$/.test(s.ink)));
-    assert.equal(m.sports.reduce((s, x) => s + x.count, 0), m.sessions);
     assert.ok(m.totals.length >= 2);
   });
-  test('helpers: parseClock, splitsOf drops a short last km, topSets formats, prBoxes NEW, calendar columns', () => {
+  test('helpers: parseClock, splitsOf drops a short last km, topSets formats, sessionPrs order, calendar columns', () => {
     assert.equal(parseClock('24:39'), 1479);
     assert.equal(parseClock('1:02:03'), 3723);
     assert.equal(parseClock('nope'), 0);
@@ -138,8 +130,7 @@ describe('models', () => {
       { name: 'Row', value: '500 m', tag: '' },
       { name: 'Plank', value: '1:00', tag: '' },
     ]);
-    assert.equal(prBoxes([{ recordType: 'deadlift_heaviest_weight', newValue: 170, unit: 'kg' }])[0].delta, 'NEW');
-    assert.equal(prBoxes([{ recordType: 'fastest_5k', newValue: 1192, previousValue: 1206, unit: 'seconds' }])[0].delta, '−0:14');
+    assert.deepEqual(sessionPrs([{ recordType: 'fastest_5k' }, { recordType: 'deadlift_heaviest_weight' }]).map((p) => p.metric), ['HEAVIEST LIFT', 'FASTEST']);
     const cal = roundupCalendar('month', { periodStart: '2026-10-01T00:00:00Z', periodEnd: '2026-11-01T00:00:00Z', dayEntries: [{ date: '2026-10-05', effortLevel: 3 }] });
     assert.equal(cal.days.length, 31);
     assert.equal(cal.days[0].dow, 3, '1 Oct 2026 is a Thursday');
@@ -147,40 +138,24 @@ describe('models', () => {
   });
 });
 
-describe('scope and backgrounds', () => {
-  test('all three shapes: recent, races, PBs, race weekends, year roundups; else Landscape only', () => {
-    const old = '2026-01-01T00:00:00Z';
-    assert.equal(isFullScope({ kind: 'activity', date: '2026-10-10T00:00:00Z' }, NOW), true);
-    assert.equal(isFullScope({ kind: 'activity', date: old }, NOW), false);
-    assert.equal(isFullScope({ kind: 'activity', date: old, template: 'race' }, NOW), true);
-    assert.equal(isFullScope({ kind: 'activity', date: old, isPB: true }, NOW), true);
-    assert.equal(isFullScope({ kind: 'event', date: old }, NOW), true);
-    assert.equal(isFullScope({ kind: 'roundup', id: 'year-2025', date: old }, NOW), true);
-    assert.equal(isFullScope({ kind: 'roundup', id: 'week-2-2026', date: old }, NOW), false);
-  });
-  test('variants: collage first for a weekend, every photo for races, photo + colour otherwise, the one default when old', () => {
+describe('backgrounds', () => {
+  test('collage first for a weekend, up to three photos for races, else the first photo; the ink card last', () => {
     const ids = (/** @type {any[]} */ v) => v.map((x) => x.id);
-    assert.deepEqual(ids(variantsFor({ kind: 'event', collage: ['a', 'b'], photos: ['a', 'b', 'c'] }, true)), ['collage', 'photo-1', 'photo-2', 'photo-3', 'ink']);
-    assert.deepEqual(ids(variantsFor({ kind: 'activity', template: 'race', photos: ['a', 'b'] }, true)), ['photo-1', 'photo-2', 'ink']);
-    assert.deepEqual(ids(variantsFor({ kind: 'activity', template: 'run', photos: ['a', 'b'] }, true)), ['photo-1', 'ink']);
-    assert.deepEqual(ids(variantsFor({ kind: 'activity', template: 'run', photos: [] }, true)), ['ink']);
-    assert.deepEqual(ids(variantsFor({ kind: 'activity', template: 'run', photos: ['a'] }, false)), ['photo-1']);
-    assert.deepEqual(ids(variantsFor({ kind: 'activity', template: 'run', photos: [] }, false)), ['ink']);
-    assert.equal(variantsFor({ kind: 'roundup', photos: [] }, true)[0].label, 'Paper');
+    assert.deepEqual(ids(backgroundsFor({ kind: 'event', collage: ['a', 'b'], photos: ['a', 'b', 'c'] })), ['collage', 'photo-1', 'photo-2', 'photo-3', 'ink']);
+    assert.deepEqual(ids(backgroundsFor({ kind: 'activity', template: 'race', photos: ['a', 'b'] })), ['photo-1', 'photo-2', 'ink']);
+    assert.deepEqual(ids(backgroundsFor({ kind: 'activity', template: 'run', photos: ['a', 'b'] })), ['photo-1', 'ink']);
+    assert.deepEqual(ids(backgroundsFor({ kind: 'activity', template: 'run', photos: [] })), ['ink']);
+    assert.deepEqual(backgroundsFor({ kind: 'activity', template: 'run', photos: ['a'] })[0], { id: 'photo-1', mode: 'photo', bg: ['a'] });
   });
-  test('cardJobs: one job per activity and roundup, shapes by scope', async () => {
+  test('ogJobs: one job per activity and roundup', async () => {
     const data = await fixtures();
-    const jobs = cardJobs({ ...data, now: NOW });
-    assert.deepEqual(jobs.map((j) => `${j.model.kind}:${j.model.id}:${j.shapes.join('/')}`).sort(), [
-      'activity:colwick-parkrun-2026-10-17:story/square/landscape',
-      'activity:evening-ride-to-the-reservoir-2026-10-15:story/square/landscape',
-      'activity:push-day-2026-10-13:story/square/landscape',
-      'roundup:month-09-2026:story/square/landscape',
-      'roundup:week-42-2026:story/square/landscape',
+    assert.deepEqual(ogJobs(data).map((j) => `${j.model.kind}:${j.model.id}`).sort(), [
+      'activity:colwick-parkrun-2026-10-17',
+      'activity:evening-ride-to-the-reservoir-2026-10-15',
+      'activity:push-day-2026-10-13',
+      'roundup:month-09-2026',
+      'roundup:week-42-2026',
     ]);
-    const later = cardJobs({ ...data, now: Date.parse('2027-06-01T00:00:00Z') });
-    assert.deepEqual(later.find((j) => j.model.id === 'evening-ride-to-the-reservoir-2026-10-15')?.shapes, ['landscape'], 'old, no PB');
-    assert.equal(later.find((j) => j.model.id === 'push-day-2026-10-13')?.full, true, 'a PB session stays in full');
   });
 });
 
@@ -206,30 +181,27 @@ describe('drawing', () => {
     assert.equal(shortSegment({ key: 'wall_balls', label: 'Wall Balls' }), 'WALL');
     assert.equal(shortSegment({ key: 'mystery_station', label: 'Mystery' }), 'MYSTE');
   });
-  test('every template draws in every shape and look, escaped, at the shape\'s size', async () => {
+  test('every template draws in both looks, escaped, at 1200×630', async () => {
     const data = await fixtures();
-    const jobs = cardJobs({ ...data, now: NOW });
+    const jobs = ogJobs(data);
     const race = { template: 'race', kind: 'activity', id: 'r', ink: TYPE_INKS.hybrid, pill: 'HYROX', kicker: 'HYROX · <Open>', title: 'Hyrox & Friends', dateLine: 'WED', total: '1:29:42', badge: { kind: 'pb', text: 'New PB · was 1:30:00' }, ranks: [{ value: '#1', label: 'overall' }], runs: '43:10', stations: '39:16', roxzone: '7:24', avgHr: 168, rows: Array.from({ length: 16 }, (_, i) => ({ key: i % 2 ? 'skierg' : `run_${i / 2 + 1}`, label: i % 2 ? 'SkiErg' : `Run ${i / 2 + 1}`, isRun: !(i % 2), seconds: 300 + i, duration: '5:00', avgHr: 160 + i, delta: i ? '+0:01' : '', deltaTone: 'loss', isPB: i === 3 })) };
     const event = { template: 'event', kind: 'event', id: 'e', ink: TYPE_INKS.hybrid, pill: 'RACE WEEKEND', kicker: 'RACE WEEKEND', title: 'Hyrox Birmingham', raceCount: 2, totalTime: '2:45:11', pbCount: 0, divisionCount: 2, races: [{ date: '27 Oct', division: 'Doubles', total: '1:15:29', badge: { kind: 'gap', tone: 'loss', text: '+2:55 vs PB 1:12:34' }, ranks: [], partner: 'Stephen', avgHr: '167' }, { date: '28 Oct', division: 'Solo', total: '1:29:42', badge: { kind: '', text: '' }, ranks: [{ value: '#270', label: 'overall' }], partner: '', avgHr: '' }] };
     const models = [...jobs.map((j) => j.model), race, event];
     for (const m of models) {
-      for (const shape of SHAPE_ORDER) {
-        for (const mode of /** @type {const} */ (['photo', 'ink'])) {
-          const svg = buildShareSVG(m, shape, mode);
-          const { w, h } = SHAPES[shape];
-          assert.match(svg, new RegExp(`^<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"`), `${m.template} ${shape} ${mode}`);
-          assert.doesNotMatch(svg, /NaN|undefined/, `${m.template} ${shape} ${mode} has no NaN/undefined`);
-          assert.match(svg, /james\.ripixel\.co\.uk\/life/);
-        }
+      for (const mode of /** @type {const} */ (['photo', 'ink'])) {
+        const svg = buildOgSVG(m, mode);
+        assert.match(svg, new RegExp(`^<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${OG.w} ${OG.h}"`), `${m.template} ${mode}`);
+        assert.doesNotMatch(svg, /NaN|undefined/, `${m.template} ${mode} has no NaN/undefined`);
+        assert.match(svg, /james\.ripixel\.co\.uk\/life/);
       }
     }
-    const svg = buildShareSVG(race, 'story', 'photo');
+    const svg = buildOgSVG(race, 'photo');
     assert.match(svg, />HYROX · &lt;OPEN&gt;</);
     assert.match(svg, />HYROX &amp; FRIENDS</);
-    assert.match(svg, />WALL BALLS<|>SKIERG</);
+    assert.match(svg, />SKI<|>R1</);
     assert.match(svg, /id="scrim"/, 'photo cards carry the scrim');
-    assert.doesNotMatch(buildShareSVG(race, 'story', 'ink'), /id="scrim"/);
-    assert.match(buildShareSVG(event, 'story', 'ink'), /fill-opacity="0.13"/, 'the ink look fills its free space with the poster word');
+    assert.doesNotMatch(buildOgSVG(race, 'ink'), /id="scrim"/);
+    assert.match(buildOgSVG(event, 'ink'), /fill-opacity="0.13"/, 'the ink look fills its free space with the poster word');
   });
   test('watermark: nothing in a sliver, the word fitted to the box', () => {
     const th = cardTheme('ink', TYPE_INKS.run);
@@ -271,80 +243,58 @@ describe('fonts', () => {
 });
 
 describe('rendering', () => {
-
-  test('renders every shape and background, returns the URL maps and the manifest, and hits the cache on a rebuild', async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'share-render-'));
+  test('renders one OG image per page, returns the URL map, and hits the cache on a rebuild', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'og-render-'));
     try {
       const data = await fixtures();
       const host = await photoHost();
-      // Overlays have their own test (fitness-share-overlays.test.mjs); this one counts cards.
-      const opts = { ...data, now: NOW, outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), siteUrl: 'https://james.ripixel.co.uk/', fetchImpl: host.fetchImpl, overlays: false };
-      const first = await renderFitnessCards(opts);
-      // parkrun, roundup: its photo + colour; ride: colour only; push day: colour only — × 3 shapes
-      assert.deepEqual({ rendered: first.rendered, cached: first.cached, failed: first.failed, images: first.images }, { rendered: 24, cached: 0, failed: 0, images: 24 });
+      const opts = { ...data, outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), siteUrl: 'https://james.ripixel.co.uk/', fetchImpl: host.fetchImpl };
+      const first = await renderOgImages(opts);
+      assert.deepEqual({ rendered: first.rendered, cached: first.cached, failed: first.failed, images: first.images }, { rendered: 5, cached: 0, failed: 0, images: 5 });
       assert.equal(first.urls.activity['colwick-parkrun-2026-10-17'], 'https://james.ripixel.co.uk/life/share/activity/colwick-parkrun-2026-10-17/landscape-photo-1.jpg');
       assert.equal(first.urls.roundup['week-42-2026'], 'https://james.ripixel.co.uk/life/share/roundup/week-42-2026/landscape-photo-1.jpg');
       assert.equal(first.urls.activity['push-day-2026-10-13'], 'https://james.ripixel.co.uk/life/share/activity/push-day-2026-10-13/landscape-ink.png');
-      const entry = first.cards.activity['colwick-parkrun-2026-10-17'];
-      assert.deepEqual(entry.shapes.map((s) => `${s.shape}:${s.variants.map((v) => v.id).join('/')}`), ['story:photo-1/ink', 'square:photo-1/ink', 'landscape:photo-1/ink']);
-      assert.equal(entry.shapes[0].variants[0].file, 'colwick-parkrun-2026-10-17-story.jpg');
-      assert.equal(entry.shapes[0].variants[1].file, 'colwick-parkrun-2026-10-17-story-ink.png');
-      assert.equal(host.hits.length, 1, 'two distinct pictures (the parkrun photo, also the roundup\'s), each fetched once');
+      assert.equal(host.hits.length, 1, 'one distinct picture (the parkrun photo, also the roundups\'), fetched once');
 
       const sharp = await getSharp();
-      const story = await sharp(path.join(tmp, 'out', 'activity', 'colwick-parkrun-2026-10-17', 'story-photo-1.jpg')).metadata();
-      assert.deepEqual([story.format, story.width, story.height], ['jpeg', 1080, 1920]);
-      const sq = await sharp(path.join(tmp, 'out', 'activity', 'push-day-2026-10-13', 'square-ink.png')).metadata();
-      assert.deepEqual([sq.format, sq.width, sq.height], ['png', 1080, 1080]);
-      const og = await sharp(path.join(tmp, 'out', 'roundup', 'week-42-2026', 'landscape-ink.png')).metadata();
-      assert.equal(og.format, 'png');
-      assert.deepEqual([og.width, og.height], [1200, 630]);
-
-      const manifest = JSON.parse(await fs.readFile(path.join(tmp, 'out', 'index.json'), 'utf8'));
-      assert.equal(manifest.schemaVersion, 1);
-      assert.equal(manifest.siteUrl, 'https://james.ripixel.co.uk');
-      const pk = manifest.cards.find((/** @type {any} */ c) => c.id === 'activity:colwick-parkrun-2026-10-17');
-      assert.deepEqual({ ...pk, hash: typeof pk.hash }, {
-        id: 'activity:colwick-parkrun-2026-10-17', kind: 'activity', slug: 'colwick-parkrun-2026-10-17', template: 'parkrun',
-        title: 'Colwick parkrun #87', label: 'parkrun', date: '2026-10-17T08:00:00Z',
-        page: 'https://james.ripixel.co.uk/life/activity/colwick-parkrun-2026-10-17#share',
-        image: 'https://james.ripixel.co.uk/life/share/activity/colwick-parkrun-2026-10-17/story-photo-1.jpg',
-        race: false, pb: true, hash: 'string', overlays: [],
-      });
-      assert.equal(manifest.cards.find((/** @type {any} */ c) => c.id === 'roundup:week-42-2026')?.pb, false, 'a roundup with PRs is not a PB session');
-      assert.deepEqual(manifest.cards.map((/** @type {any} */ c) => c.date), [...manifest.cards.map((/** @type {any} */ c) => c.date)].sort().reverse(), 'newest first');
+      const photo = await sharp(path.join(tmp, 'out', 'activity', 'colwick-parkrun-2026-10-17', 'landscape-photo-1.jpg')).metadata();
+      assert.deepEqual([photo.format, photo.width, photo.height], ['jpeg', 1200, 630]);
+      const ink = await sharp(path.join(tmp, 'out', 'activity', 'push-day-2026-10-13', 'landscape-ink.png')).metadata();
+      assert.deepEqual([ink.format, ink.width, ink.height], ['png', 1200, 630]);
+      const files = (await fs.readdir(path.join(tmp, 'out'), { recursive: true })).filter((f) => /\.(png|jpg)$/.test(String(f)));
+      assert.equal(files.length, 5, 'only the OG image itself, no other backgrounds');
 
       await fs.rm(path.join(tmp, 'out'), { recursive: true, force: true });
-      const second = await renderFitnessCards(opts);
-      assert.deepEqual({ rendered: second.rendered, cached: second.cached }, { rendered: 0, cached: 24 });
+      const second = await renderOgImages(opts);
+      assert.deepEqual({ rendered: second.rendered, cached: second.cached }, { rendered: 0, cached: 5 });
       assert.equal(host.hits.length, 1, 'a cached card needs no photo');
-      assert.equal(second.manifest.find((c) => c.slug === 'colwick-parkrun-2026-10-17')?.hash, pk.hash, 'stable hash');
+      assert.deepEqual(second.hashes, first.hashes, 'stable hash');
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
 
-  test('a photo that will not load drops its variant; an old card left with nothing falls back to colour', async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'share-fail-'));
+  test('a photo that will not load falls back to the ink card, never a missing OG image', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'og-fail-'));
     try {
       const data = await fixtures();
       const host = await photoHost(/finish-funnel/);
       const only = (/** @type {any} */ j) => j.model.id === 'colwick-parkrun-2026-10-17';
-      const r = await renderFitnessCards({ ...data, only, now: NOW, outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), fetchImpl: host.fetchImpl });
-      assert.deepEqual(r.cards.activity['colwick-parkrun-2026-10-17'].shapes.map((s) => s.variants.map((v) => v.id).join('/')), ['ink', 'ink', 'ink']);
-      assert.equal(r.dropped, 3);
-      const old = await renderFitnessCards({ ...data, only, now: NOW, offline: true, outDir: path.join(tmp, 'out2'), cacheDir: path.join(tmp, 'cache2') });
-      assert.ok(old.urls.activity['colwick-parkrun-2026-10-17'].endsWith('/landscape-ink.png'), 'offline: colour, never a missing OG image');
+      const r = await renderOgImages({ ...data, only, outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), fetchImpl: host.fetchImpl });
+      assert.ok(r.urls.activity['colwick-parkrun-2026-10-17'].endsWith('/landscape-ink.png'));
+      assert.equal(r.dropped, 1);
+      const offline = await renderOgImages({ ...data, only, offline: true, outDir: path.join(tmp, 'out2'), cacheDir: path.join(tmp, 'cache2') });
+      assert.ok(offline.urls.activity['colwick-parkrun-2026-10-17'].endsWith('/landscape-ink.png'), 'offline: colour');
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
 
-  test('fitnessOgImagesTask with no data returns empty maps and warns', async () => {
+  test('fitnessOgImagesTask with no data returns an empty map and warns', async () => {
     const warnings = [];
     const task = fitnessOgImagesTask({ outDir: '/nonexistent/should-not-be-written' });
     const out = await task.run(task.config, { debug: false, globals: {}, logger: { info() {}, warn: (m) => warnings.push(m), error() {}, debug() {} } });
-    assert.deepEqual(out, { fitnessOgImages: { activity: {}, event: {}, roundup: {} }, fitnessShareCards: { activity: {}, event: {}, roundup: {} } });
+    assert.deepEqual(out, { fitnessOgImages: { activity: {}, event: {}, roundup: {} } });
     assert.equal(warnings.length, 1);
   });
 });
@@ -360,10 +310,10 @@ describe('roundup life strip (LH4.4)', () => {
   }
   const withLife = async (/** @type {any} */ doc) => {
     const { roundups } = await fixtures();
-    return roundupShareModel(roundups[0], { ...roundupCtx(roundups), lifePeriods: doc ? { 'week-42-2026': doc } : {} });
+    return roundupOgModel(roundups[0], { ...roundupCtx(roundups), lifePeriods: doc ? { 'week-42-2026': doc } : {} });
   };
 
-  test('share model life lines: one per block', async () => {
+  test('OG model life lines: one per block', async () => {
     const m = await withLife(await weekWithBook());
     assert.deepEqual(m.life, { lines: ['Film · The Invented Harbour', 'Artist · Sample Echoes', 'Book · A Made-Up Atlas'], more: 0 });
   });
@@ -381,9 +331,7 @@ describe('roundup life strip (LH4.4)', () => {
     const m = await withLife(null);
     assert.equal(m.life, null);
     const { life, ...rest } = m;
-    for (const shape of SHAPE_ORDER) {
-      assert.equal(buildShareSVG(m, shape, 'ink'), buildShareSVG(rest, shape, 'ink'));
-    }
+    assert.equal(buildOgSVG(m, 'ink'), buildOgSVG(rest, 'ink'));
   });
   test('hash changes with life; RENDER_VERSION is lh4.1', async () => {
     assert.equal(RENDER_VERSION, 'lh4.1');
@@ -391,8 +339,8 @@ describe('roundup life strip (LH4.4)', () => {
     try {
       const data = await fixtures();
       const run = async (/** @type {any} */ lifePeriods, /** @type {string} */ n) => {
-        const r = await renderFitnessCards({ ...data, lifePeriods, now: NOW, fetchImpl: (await photoHost()).fetchImpl, only: (/** @type {any} */ j) => j.model.id === 'week-42-2026', outDir: path.join(tmp, n, 'out'), cacheDir: path.join(tmp, n, 'cache'), siteUrl: 'https://james.ripixel.co.uk/' });
-        return r.cards.roundup['week-42-2026'].hash;
+        const r = await renderOgImages({ ...data, lifePeriods, fetchImpl: (await photoHost()).fetchImpl, only: (/** @type {any} */ j) => j.model.id === 'week-42-2026', outDir: path.join(tmp, n, 'out'), cacheDir: path.join(tmp, n, 'cache'), siteUrl: 'https://james.ripixel.co.uk/' });
+        return r.hashes['roundup:week-42-2026'];
       };
       const a = await run({}, 'a');
       const b = await run({ 'week-42-2026': await weekWithBook() }, 'b');
@@ -401,26 +349,24 @@ describe('roundup life strip (LH4.4)', () => {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
-  test('story, square and landscape draw the strip inside the shape', async () => {
+  test('the card draws the strip inside its margins', async () => {
     const doc = await weekWithBook();
     doc.watching.notable[0].title = 'An Extremely Long Invented Film Title That Goes On And On Well Past Any Margin';
     for (const key of ['week-42-2026', 'month-09-2026']) {
       const { roundups } = await fixtures();
       const file = roundups.find((/** @type {any} */ f) => f.key === key);
-      const m = roundupShareModel(file, { ...roundupCtx(roundups), lifePeriods: { [key]: { ...doc, key } } });
+      const m = roundupOgModel(file, { ...roundupCtx(roundups), lifePeriods: { [key]: { ...doc, key } } });
       assert.ok(m.life, key);
-      for (const shape of SHAPE_ORDER) {
-        const svg = buildShareSVG(m, shape, 'ink');
-        assert.match(svg, /ALSO THIS (WEEK|MONTH)/);
-        assert.match(svg, />BOOK · A MADE-UP ATLAS</);
-        for (const t of svg.matchAll(/<text x="([\d.]+)" y="[\d.]+"([^>]*)font-size="([\d.]+)"[^>]*?(?:letter-spacing="(-?[\d.]+)")?>([^<]*)</g)) {
-          const [, x, attrs, size, ls, body] = t;
-          const text = body.replace(/&[a-z]+;/g, '&');
-          if (!/^(FILM|ALBUM|BOOK|· ALSO|\+\d+ MORE)/.test(text)) continue;
-          const w = monoW(text, Number(size), Number(ls || 0));
-          const end = /text-anchor="end"/.test(attrs) ? Number(x) : Number(x) + w;
-          assert.ok(end <= SHAPES[shape].w - SHAPES[shape].m + 2, `${key} ${shape}: "${text}" ends at ${end.toFixed(0)}`);
-        }
+      const svg = buildOgSVG(m, 'ink');
+      assert.match(svg, /ALSO THIS (WEEK|MONTH)/);
+      assert.match(svg, />BOOK · A MADE-UP ATLAS</);
+      for (const t of svg.matchAll(/<text x="([\d.]+)" y="[\d.]+"([^>]*)font-size="([\d.]+)"[^>]*?(?:letter-spacing="(-?[\d.]+)")?>([^<]*)</g)) {
+        const [, x, attrs, size, ls, body] = t;
+        const text = body.replace(/&[a-z]+;/g, '&');
+        if (!/^(FILM|ALBUM|BOOK|· ALSO|\+\d+ MORE)/.test(text)) continue;
+        const w = monoW(text, Number(size), Number(ls || 0));
+        const end = /text-anchor="end"/.test(attrs) ? Number(x) : Number(x) + w;
+        assert.ok(end <= OG.w - OG.m + 2, `${key}: "${text}" ends at ${end.toFixed(0)}`);
       }
     }
   });

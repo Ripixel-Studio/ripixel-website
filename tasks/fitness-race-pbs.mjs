@@ -28,7 +28,7 @@
  */
 import { raceOf, clock, deltaClock } from './fitness-hyrox.mjs';
 import { parkrunInfo } from './fitness-highlights.mjs';
-import { parseClock } from './fitness-share-models.mjs';
+import { parseClock } from './fitness-og-models.mjs';
 import { tagOf, tagTheme } from './fitness-theme.mjs';
 import { fmt } from './life-clock.mjs';
 import { km } from './fitness-life.mjs';
