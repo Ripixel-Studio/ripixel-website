@@ -1,0 +1,35 @@
+{{!-- One year of ticket stubs on the live page: context a yearRow {year, countLabel, stubs} (tasks/life-hub.mjs liveView). --}}
+<section class="live-year">
+  <header class="live-year__head">
+    <h3 class="life-year__label">{{year}}</h3>
+    <small class="outings-count">{{countLabel}}</small>
+    <span class="live-year__strip" aria-hidden="true">{{#each stubs}}<i class="stub--{{kind}}"></i>{{/each}}</span>
+  </header>
+  <ol class="live-stubs">
+    {{#each stubs}}
+    <li class="stub stub--{{kind}}" style="--tilt: {{tilt}}deg">
+      <div class="stub__shadow">
+      <article class="stub__ticket">
+        <div class="stub__art{{#unless hasPoster}} stub__art--type{{/unless}}">
+          {{#if hasPoster}}
+          <img class="stub__img" src="{{poster}}" alt="{{title}}" loading="lazy" decoding="async" width="600" height="450">
+          {{else}}
+          <span class="stub__glyph stub__glyph--{{glyphSize}}" aria-hidden="true">{{glyph}}</span>
+          {{/if}}
+        </div>
+        <div class="stub__body">
+          <span class="stub__stamp">{{stamp}}</span>
+          <p class="stub__kind">{{kindLabel}}<span> · admit one</span></p>
+          <h4 class="stub__title">{{title}}</h4>
+        </div>
+        <footer class="stub__tear">
+          <span class="stub__no">No. {{no}}</span>
+          <span class="stub__code" aria-hidden="true"></span>
+        </footer>
+      </article>
+      </div>
+      {{#if credit}}<p class="stub__credit">{{credit}}</p>{{/if}}
+    </li>
+    {{/each}}
+  </ol>
+</section>
