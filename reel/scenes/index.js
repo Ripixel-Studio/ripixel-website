@@ -1,11 +1,17 @@
 // Every scene the reel can play, by deck card id (tasks/fitness-year-share.mjs). A card
 // whose id is not here is left out of the reel.
 import { Cover } from './cover.jsx';
+import { Start } from './start.jsx';
 import { Numbers } from './numbers.jsx';
 import { Days } from './days.jsx';
+import { Arc } from './arc.jsx';
+import { Clock } from './clock.jsx';
 
 export const SCENES = {
   cover: Cover,
+  start: Start,
   numbers: Numbers,
   days: Days,
+  arc: Arc,
+  clock: Clock,
 };
