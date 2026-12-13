@@ -11,7 +11,8 @@ const CRUMB = /<nav class="thought-breadcrumb"[^>]*>([\s\S]*?)<\/nav>/;
 const LINK = /<a\s+href="\/life">\s*life\s*<\/a>/;
 
 const sources = [
-  ...fs.readdirSync(P('pages', 'life')).filter((f) => f.endsWith('.html')).map((f) => P('pages', 'life', f)),
+  // studio-render is the overlay renderer other apps load in a hidden iframe: no page to navigate from
+  ...fs.readdirSync(P('pages', 'life')).filter((f) => f.endsWith('.html') && f !== 'studio-render.html').map((f) => P('pages', 'life', f)),
   P('partials', 'life-section-head.html'),
   P('templates', 'roundup.html'),
   P('templates', 'activity.html'),

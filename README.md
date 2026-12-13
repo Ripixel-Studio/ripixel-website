@@ -215,6 +215,10 @@ with an optional glow or edge-band fade, and downloads the picked ones as transp
   and offers itself only when it renders without a gap), `pieces.css`, `studio.js` (the page),
   copied with the cache hash to `/scripts/studio/` together with html-to-image (the PNG
   export, vendored from npm). The page is `personal/pages/life/studio.html` (`noindex`).
+- `/life/studio-render` (`personal/pages/life/studio-render.html`, `noindex`) draws the same pieces
+  for other apps: Insta Post Maker's Activities panel loads it in a hidden iframe and asks over
+  `postMessage` for a session's pieces and for PNGs (the protocol is in the page's header comment).
+  `/life/studio-data/**` is served with `Access-Control-Allow-Origin: *` so the app can read the index.
 
 The pre-rendered cards and overlays below still build, for Insta Post Maker's Activities panel
 (it reads `/life/share/index.json`); no page shows them any more. Retiring them is step 3 of
