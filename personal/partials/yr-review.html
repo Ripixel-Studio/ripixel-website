@@ -54,7 +54,8 @@
         <li><a href="#yr-pbs"><span>07</span> Every PB</a></li>
         <li><a href="#yr-out"><span>08</span> Out there</a></li>
         <li><a href="#yr-awards"><span>09</span> The awards</a></li>
-        <li><a href="#yr-next"><span>10</span> Next issue</a></li>
+        {{#if offClock}}<li><a href="#yr-off"><span>10</span> Off the clock</a></li>{{/if}}
+        <li><a href="#yr-next"><span>11</span> Next issue</a></li>
       </ol>
     </nav>
     <div class="yr-letter">
@@ -396,9 +397,35 @@
     </ol>
   </section>
 
-  {{!-- ─── 10 NEXT ──────────────────────────────────────── --}}
+  {{!-- ─── 10 OFF THE CLOCK ─────────────────────────────── --}}
+  {{#if offClock}}
+  <section class="yr-ch yr-off" id="yr-off">
+    <div class="yr-head" data-reveal><span class="yr-head__n">10</span><h2 class="yr-h2">Off the clock<span>.</span></h2><span class="yr-head__note">the hours in between</span></div>
+    {{#with offClock}}
+    <ol class="yr-numbers yr-off__numbers">
+      {{#each numbers}}
+      <li class="yr-num yr-num--{{key}}" data-reveal>
+        <span class="yr-num__value"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b></span>
+        <span class="yr-num__label">{{label}}</span>
+      </li>
+      {{/each}}
+    </ol>
+    {{#if saw.length}}
+    <div class="yr-off__saw" data-reveal>
+      <div class="yr-kicker">SAW IT LIVE</div>
+      <ol>{{#each saw}}<li>{{this}}</li>{{/each}}</ol>
+    </div>
+    {{/if}}
+    {{#if notables.length}}
+    <ul class="yr-off__notables" data-reveal>{{#each notables}}<li><span>{{kind}}</span> {{title}}</li>{{/each}}</ul>
+    {{/if}}
+    {{/with}}
+  </section>
+  {{/if}}
+
+  {{!-- ─── 11 NEXT ──────────────────────────────────────── --}}
   <section class="yr-ch yr-next" id="yr-next" data-reveal>
-    <div class="yr-head"><span class="yr-head__n">10</span><h2 class="yr-h2">Next issue: {{nextYear}}<span>.</span></h2><span class="yr-head__note">already in the diary</span></div>
+    <div class="yr-head"><span class="yr-head__n">11</span><h2 class="yr-h2">Next issue: {{nextYear}}<span>.</span></h2><span class="yr-head__note">already in the diary</span></div>
     {{#if hasUpcoming}}
     <ol class="yr-next__list">{{#each upcoming}}<li style="--tilt: {{tilt}}deg"><span>{{date}}</span><b>{{title}}</b></li>{{/each}}</ol>
     {{/if}}

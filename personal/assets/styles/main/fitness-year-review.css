@@ -589,6 +589,17 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 .yr-award__in.card-link { --card-ink: var(--c); --card-ink-fg: var(--ink); }
 
 /* ─── 09 next ─── */
+/* ─── 10 off the clock ─── */
+.yr-off__numbers .yr-num { --c: var(--ink-magenta); }
+.yr-off__numbers .yr-num:nth-child(even) { --c: var(--ink-blue); }
+.yr-off__numbers .yr-num__value { font: 400 clamp(48px, 6vw, 88px)/1 var(--f-disp); }
+.yr-off__saw { margin-top: clamp(18px, 2.4vw, 30px); }
+.yr-off__saw ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.yr-off__saw li { padding: 8px 14px; background: var(--paper-4); border: 2.5px solid var(--ink); border-left: 10px solid var(--ink-magenta); font: 400 clamp(18px, 1.8vw, 24px)/1.1 var(--f-disp); transform: rotate(-.6deg); max-width: 100%; overflow-wrap: anywhere; }
+.yr-off__saw li:nth-child(even) { transform: rotate(.7deg); border-left-color: var(--ink-yellow); }
+.yr-off__notables { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font: 500 16px/1.4 var(--f-sans); }
+.yr-off__notables span { font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-section); margin-right: 6px; }
+
 .yr-next { padding: clamp(18px, 3vw, 40px); background: var(--ink); color: var(--paper-4); border: 4px solid var(--ink); box-shadow: 10px 10px 0 var(--ink-yellow); }
 .yr-next .yr-head { border-color: var(--paper-4); }
 .yr-next .yr-head__n { background: var(--ink-yellow); color: var(--ink); }
