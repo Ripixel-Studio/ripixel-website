@@ -6,6 +6,9 @@ import { Numbers } from './numbers.jsx';
 import { Days } from './days.jsx';
 import { Arc } from './arc.jsx';
 import { Clock } from './clock.jsx';
+import { Races } from './races.jsx';
+import { Pbs } from './pbs.jsx';
+import { Mix } from './mix.jsx';
 
 export const SCENES = {
   cover: Cover,
@@ -14,4 +17,7 @@ export const SCENES = {
   days: Days,
   arc: Arc,
   clock: Clock,
+  races: Races,
+  pbs: Pbs,
+  mix: Mix,
 };
