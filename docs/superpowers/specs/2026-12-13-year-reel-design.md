@@ -17,8 +17,11 @@ approved as is ("That sounds fantastic"). He also asked that it be Instagram-Ree
 friendly, splitting into several videos if need be.
 
 The spike's code is the starting point for the look and motion:
-`$CLAUDE_JOB_DIR/tmp/spike/src/index.jsx` (copied to `reel/spike-reference.jsx` on
-this branch for the builder; delete it when the real scenes land).
+`reel/spike-reference.jsx` on this branch (delete it when the real scenes land). The
+spike's video and the Hevy/Strava references are at
+`~/work/shots/2026-12-13-year-reel/` (tailnet:
+`https://jarvis.tail3065f7.ts.net:8443/2026-12-13-year-reel/`). The Hevy clips are in
+`refs/hevy/`, and they stay out of the repo because they show James's face.
 
 ## Goals
 
@@ -70,14 +73,16 @@ this branch for the builder; delete it when the real scenes land).
 ## The reel: 12 scenes (approved)
 
 Timing grid: 30 fps. Each scene is a whole number of beats at 120 bpm
-(15 frames), so cuts land on a beat whatever track he adds. Target total is
-≤ 58 s; scene lengths below are guides, and the builder tunes them.
+(15 frames), so cuts land on a beat whatever track he adds. Scenes get the time
+their motion needs, at Hevy's pace (Hevy's scenes are 6–12 s). A guide is about 6 s
+for a simple scene and 8–10 s for the day grid, the clock and the PB stars. That puts
+a full year at about 75–85 s. The builder tunes the lengths.
 
 | # | Scene | What moves | Data (review model) |
 |---|---|---|---|
 | 1 | **Cover** | Frame 0 already shows the paper, the "2026" inks and two polaroids, so it is never blank. The rest of the polaroids spring in, the title rises word by word, and the inks slide into register. | cover photos, year, session count |
 | 2 | **It all started with…** | The first session of the year appears as a polaroid ("Session #1 · title · date"), then the latest session #N lands on top of it. The caption: "…N sessions later." | first and last session in the year, their photo if any (else a type-ink tile) |
-| 3 | **The numbers** | Four big numbers count up with ease-out, misregistered inks, a pop as each lands, and quips typing in. | the same numbers and quips as today's numbers card (`NUMBER_ORDER`) |
+| 3 | **The numbers** | Eight numbers in two rounds. The first four count up big (ease-out, misregistered inks, a pop as each lands, quips typing in). Then they shrink into a 2×4 grid while the other four count in. The hold frame shows all eight, as today's card does. | the same eight numbers and quips as today's numbers card (`NUMBER_ORDER`, `.slice(0, 8)`) |
 | 4 | **Every single day** | The grid fills one day at a time in sport inks, race stars pop, the "days moving" counter climbs, and the legend slides in. No dead hold at the end: the scene ends as the legend settles. | `review.days` → `monthBlocks`, legend |
 | 5 | **The shape of the year** | The weekly-hours line draws itself left to right, the area fills, and the highs (and the biggest week) pin on as the line passes them. | `review` weeks arc, highs/lows |
 | 6 | **Your go-to time** | A clock face. Ticks grow per hour of day by session count, and the busiest arc sweeps in. Then "Mornings · 42% of sessions", the earliest start (ALARM CLOCK award), and the favourite day. | start hours in Europe/London, the awards |
@@ -85,7 +90,7 @@ Timing grid: 30 fps. Each scene is a whole number of beats at 120 bpm
 | 8 | **853 PBs** | Many small riso stars gather into the PB total's digits, a shockwave ring hits as it lands, and the biggest leap types in. | the PB total, the biggest leap, up to 3 progressions |
 | 9 | **The mix** | Bars race to each sport's session count, then reorder into rank. | the legend counts by sport |
 | 10 | **The awards** | Award cards flip in, staggered. | `buildAwards`, first 4 by `AWARD_ORDER` |
-| 11 | **Off the clock** | A "back pages" spread: tracks, podcast episodes, books, films/cinema and gigs count up, and one or two notables type in. | `life/period/year-YYYY.json` totals and notables |
+| 11 | **Off the clock** | A "back pages" spread: tracks, podcast episodes, books, films and cinema trips count up. Then the live notables type in as a "Saw:" list of titles. There is no gig count: the sidecar's `live` has no totals, and counting notables could undercount. | `life/period/year-YYYY.json` totals (watching, listening, reading) and the `live`/other notables |
 | 12 | **Next issue** | "2027" in the three inks, then the booked races slide in, then the link. | `upcoming` (booked races) |
 
 Scenes with no data are dropped, as cards are today: no races, no PBs, no off-the-clock
@@ -96,7 +101,7 @@ the spike (yellow and magenta slabs), varied in direction.
 
 Two renders of the same scenes:
 
-- **Reel cut** `reel.mp4`: no link band. All text and key content stays inside the
+- **Reel cut** `reel.mp4`: one file however long the year runs (Reels take up to 3 min; a full year is about 80 s). No link band. All text and key content stays inside the
   Reels safe area: about 250 px clear at the top, about 420 px at the bottom (caption
   and buttons), and about 140 px on the right (the icon column). The scene layout
   reads a `safe` prop, so the scenes don't fork. Each scene's key content also sits in
@@ -105,12 +110,12 @@ Two renders of the same scenes:
   safe area (y 220–1670).
 - Both: 1080×1920, 30 fps, H.264 High, yuv420p, faststart, CRF ~18 (Instagram
   re-encodes anyway), plus a **silent AAC stereo track** (some upload paths prefer one).
-  Each ≤ 58 s, so one file posts as a single Reel or a single Story without being cut
-  at 60 s.
-- **Splitting:** if the scenes ever run past 58 s (a big year with every scene present),
-  the render splits at a scene boundary into `reel-1.mp4`, `reel-2.mp4`, … (and story
-  likewise), each ≤ 58 s and each starting on a strong opening frame. The share block
-  lists the parts in order.
+- **The Story cut splits** (Stories cut uploads at 60 s). It splits at scene
+  boundaries into `story-1.mp4`, `story-2.mp4`, …, each ≤ 58 s, packed greedily in
+  scene order. Each part is posted as consecutive Stories, which auto-advance, so a
+  later part needs no opener of its own. It starts on its first scene's frame 0. Only
+  the Reel's opening frame (and part 1's) must be strong. The share block lists the
+  parts in order. The Reel cut never splits.
 
 ## Cards
 
@@ -126,7 +131,7 @@ The page's OG/roundup cards (`withYearReview`) are untouched.
   from the site's build.
 - `tasks/fitness-year-share.mjs`: keeps `yearDeckModel` and its helpers (the data),
   extended with the data the new scenes need. `renderYearDeck` keeps its signature and
-  returned `YearDeck` shape, extended with `video.reel` / `video.story` (each an array of
+  returned `YearDeck` shape, extended with `video.reel` (one file) and `video.story` (an array of
   parts). Inside, it bundles `reel/` once per build (`@remotion/bundler`), then calls
   `renderStill` for the cards and `renderMedia` for the cuts. The deck model is the
   composition's `inputProps`. Photos go in as `data:` URIs through the existing
@@ -168,13 +173,15 @@ use: "for Reels" or "for Stories".
 
 - Unit tests (node `--test`, beside the existing `fitness-year-share.test.mjs`) cover
   the model: the new scene data (first and last session, hour-of-day histogram in
-  Europe/London, mix, off the clock), scene dropping, the timing (beats, ≤ 58 s,
-  splitting at scene boundaries), and the cache keys.
+  Europe/London, mix, off the clock), scene dropping, the timing (beats, Story parts ≤ 58 s,
+  split at scene boundaries, the Reel unsplit), and the cache keys.
 - Render tests run only when `REMOTION_CHROME` is available (skipped otherwise):
   render a tiny fixture deck and check the dimensions, durations, the audio track
   present, and that the opening frame isn't blank.
 - Manual check: render 2026 locally from the preview data and compare against the
-  Hevy reference clips frame by frame. James reviews it on his phone (a private
+  Hevy reference clips (`~/work/shots/2026-12-13-year-reel/refs/hevy/`) frame by
+  frame. The spike's data and assets are regenerated from the build's own review
+  model and fonts, not copied. James reviews it on his phone (a private
   artifact page, as with the spike).
 
 ## Left to the builder
