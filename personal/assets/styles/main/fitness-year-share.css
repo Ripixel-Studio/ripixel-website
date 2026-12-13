@@ -27,7 +27,8 @@
 .yr-share__body { display: flex; gap: 22px; align-items: flex-start; }
 .yr-share__deck { flex: 1 1 auto; min-width: 0; }
 
-.yr-share__video { flex: 0 0 auto; width: 210px; margin: 0; }
+.yr-share__videos { flex: 0 0 auto; width: 230px; display: flex; flex-direction: column; gap: 16px; }
+.yr-share__video { width: 210px; margin: 0; }
 .yr-share__video video {
   display: block; width: 100%; height: auto; aspect-ratio: 9 / 16;
   background: var(--ink); border: 3px solid var(--ink);
@@ -38,6 +39,22 @@
   font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase;
 }
 .yr-share__video figcaption { margin-top: 10px; }
+
+/* The Story cut, in parts (Stories cut at 60 s): a row each, share and download. */
+.yr-share__parts-head { margin: 0 0 6px; font: 700 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; }
+.yr-share__partlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.yr-share__part {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 8px 10px; border: 2px solid var(--ink); background: var(--paper);
+}
+.yr-share__partname { flex: 1 1 100%; font: 700 12px var(--f-mono); }
+.yr-share__mini {
+  font: 700 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: var(--paper); border: 2px solid var(--ink);
+  padding: 5px 9px; text-decoration: none; cursor: pointer;
+}
+.yr-share__mini:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.yr-share__mini[hidden] { display: none; }
 
 .yr-share__strip {
   list-style: none; margin: 0; padding: 10px 6px 18px;
@@ -83,7 +100,9 @@
 @media (max-width: 700px) {
   .yr-share { padding: 16px 14px 14px; box-shadow: 5px 5px 0 var(--ink-yellow), 8px 8px 0 var(--ink); }
   .yr-share__body { flex-direction: column; align-items: stretch; gap: 18px; }
-  .yr-share__video { width: min(62%, 240px); align-self: center; }
+  .yr-share__videos { width: auto; align-items: center; }
+  .yr-share__video { width: min(62%, 240px); }
+  .yr-share__parts { align-self: stretch; }
   .yr-share__card { flex-basis: min(40vw, 170px); }
   .yr-share__strip { margin: 0 -6px; }
   .yr-share__actions { flex-direction: column; align-items: stretch; }

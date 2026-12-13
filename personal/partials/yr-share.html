@@ -1,9 +1,13 @@
 {{!--
-  Share the year: the year in review's story deck and its video (tasks/fitness-year-share.mjs,
-  rendered at build time by tasks/fitness-og-images.mjs). Context: a YearDeck
-  (fitnessYearDecks[key]: title, link, count, cards[{ n, label, url, file }], video|null).
+  Share the year: the year reel (tasks/fitness-year-share.mjs renderYearDeck, the Remotion
+  project in reel/, rendered at build time by tasks/fitness-og-images.mjs). Context: a
+  YearDeck (fitnessYearDecks[key]: title, link, count, cards[{ n, label, url, file }],
+  video: { reel{ url, file, seconds, poster }, story[{ url, file, seconds, part }] } | null).
+  The Reel cut is one file for Instagram Reels; the Story cut, with the link band, comes in
+  parts of 58 s or less (Stories cut at 60). Each card is a frame of the reel.
   Phone: Share all (the Web Share API with every card as a file: Instagram story, WhatsApp,
-  Slack), Share the video. Everywhere: a download per card, Download all, the video file.
+  Slack), Share the video (the Reel), Share per Story part. Everywhere: a download per card
+  and per part, Download all (the cards, then the parts), the Reel file.
   /…#share and the header's share button land here.
 --}}
 {{#if cards.length}}
@@ -11,15 +15,31 @@
   <div class="yr-share__head">
     <p class="yr-share__kicker">for the group chats</p>
     <h2 class="yr-share__title" id="yr-share-title">Share the year</h2>
-    <p class="yr-share__note">{{count}} story cards, 1080 × 1920, in order. Every one carries the link back here: <b>{{link}}</b></p>
+    <p class="yr-share__note">The year as a reel, and {{count}} cards, 1080 × 1920, in order: each card is a frame of it. The Story versions and every card carry the link back here: <b>{{link}}</b></p>
   </div>
 
   <div class="yr-share__body">
     {{#if video}}
-    <figure class="yr-share__video">
-      <video src="{{video.url}}" poster="{{video.poster}}" width="1080" height="1920" muted playsinline loop controls preload="none" aria-label="{{title}}: the video, {{video.seconds}} seconds"></video>
-      <figcaption>the video · {{video.seconds}} s</figcaption>
-    </figure>
+    <div class="yr-share__videos">
+      <figure class="yr-share__video">
+        <video src="{{video.reel.url}}" poster="{{video.reel.poster}}" width="1080" height="1920" muted playsinline loop controls preload="none" aria-label="{{title}}: the reel, {{video.reel.seconds}} seconds"></video>
+        <figcaption>For Reels · {{video.reel.seconds}} s</figcaption>
+      </figure>
+      {{#if video.story.length}}
+      <div class="yr-share__parts">
+        <p class="yr-share__parts-head">For Stories, with the link</p>
+        <ol class="yr-share__partlist">
+          {{#each video.story}}
+          <li class="yr-share__part" data-url="{{url}}" data-file="{{file}}">
+            <span class="yr-share__partname">Part {{part}} of {{../video.story.length}} · {{seconds}} s</span>
+            <button type="button" class="yr-share__mini" data-yr-share-part hidden>Share</button>
+            <a class="yr-share__mini" href="{{url}}" download="{{file}}">Download</a>
+          </li>
+          {{/each}}
+        </ol>
+      </div>
+      {{/if}}
+    </div>
     {{/if}}
     <div class="yr-share__deck">
       <ol class="yr-share__strip" tabindex="0" aria-label="The story cards">
@@ -33,9 +53,9 @@
       </ol>
       <div class="yr-share__actions">
         <button type="button" class="yr-share__go yr-share__go--main" data-yr-share-all hidden>Share all {{count}} cards</button>
-        {{#if video}}<button type="button" class="yr-share__go yr-share__go--main" data-yr-share-video data-url="{{video.url}}" data-file="{{video.file}}" hidden>Share the video</button>{{/if}}
-        <button type="button" class="yr-share__go" data-yr-share-dlall hidden>Download all {{count}}</button>
-        {{#if video}}<a class="yr-share__go" href="{{video.url}}" download="{{video.file}}">Download the video</a>{{/if}}
+        {{#if video}}<button type="button" class="yr-share__go yr-share__go--main" data-yr-share-video data-url="{{video.reel.url}}" data-file="{{video.reel.file}}" hidden>Share the reel</button>{{/if}}
+        <button type="button" class="yr-share__go" data-yr-share-dlall hidden>Download all</button>
+        {{#if video}}<a class="yr-share__go" href="{{video.reel.url}}" download="{{video.reel.file}}">Download the reel</a>{{/if}}
       </div>
       <p class="yr-share__status" data-yr-share-status role="status" aria-live="polite"></p>
     </div>
@@ -50,6 +70,8 @@
   var vid = root.querySelector('[data-yr-share-video]');
   var dlall = root.querySelector('[data-yr-share-dlall]');
   var cards = [].map.call(root.querySelectorAll('.yr-share__card'), function (li) { return { url: li.dataset.url, file: li.dataset.file }; });
+  var partRows = [].slice.call(root.querySelectorAll('.yr-share__part'));
+  var parts = partRows.map(function (li) { return { url: li.dataset.url, file: li.dataset.file }; });
   var say = function (t) { status.textContent = t; };
   var canFiles = false;
   try {
@@ -102,18 +124,29 @@
       share([load({ url: vid.dataset.url, file: vid.dataset.file }, 'video/mp4')], 'the video');
     });
     if (vid) vid.addEventListener('pointerdown', function () { load({ url: vid.dataset.url, file: vid.dataset.file }, 'video/mp4'); });
+    partRows.forEach(function (li, i) {
+      var b = li.querySelector('[data-yr-share-part]');
+      b.hidden = false;
+      b.addEventListener('pointerdown', function () { load(parts[i], 'video/mp4'); });
+      b.addEventListener('click', function () {
+        say('Getting part ' + (i + 1) + ' ready…');
+        share([load(parts[i], 'video/mp4')], 'part ' + (i + 1));
+      });
+    });
   }
   dlall.hidden = false;
   dlall.addEventListener('click', function () {
-    // One download at a time, a beat apart, so the browser lets each one through.
+    // One download at a time, a beat apart, so the browser lets each one through: the
+    // cards, then the Story parts.
+    var list = cards.concat(parts);
     var i = 0;
     (function next() {
-      if (i >= cards.length) { say('Downloaded ' + cards.length + ' cards.'); return; }
-      var c = cards[i++];
+      if (i >= list.length) { say('Downloaded ' + cards.length + ' cards' + (parts.length ? ' and ' + parts.length + ' story part' + (parts.length === 1 ? '' : 's') : '') + '.'); return; }
+      var c = list[i++];
       var a = document.createElement('a');
       a.href = c.url; a.download = c.file; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
-      say('Downloading ' + i + ' of ' + cards.length + '…');
+      say('Downloading ' + i + ' of ' + list.length + '…');
       setTimeout(next, 450);
     })();
   });
