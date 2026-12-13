@@ -2,7 +2,7 @@
 // every scene uses (words rising, mono typing, numbers counting in misregistered inks, the
 // ink wipe). Ported from the spike (reel/spike-reference.jsx) that James signed off.
 import React, { createContext, useContext } from 'react';
-import { AbsoluteFill, useCurrentFrame, interpolate, spring, Easing, staticFile, delayRender, continueRender } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, interpolate, interpolateColors, spring, Easing, staticFile, delayRender, continueRender } from 'remotion';
 
 // ---- fonts (bundled into publicDir by tasks/fitness-year-reel.mjs) ---------------------
 const fontHandle = delayRender('fonts');
@@ -128,12 +128,16 @@ export const YearInk = ({ text, at = 0, size = 280, settled = false }) => {
 };
 
 /** The link band (Story cut only), fixed over every scene. */
-export const Band = ({ link }) => (
-  <div style={{ position: 'absolute', left: 0, right: 0, top: 1546, height: 104, background: YEL, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 70px', fontFamily: M, color: INK }}>
+export const Band = ({ link, pulseAt = -1 }) => {
+  const f = useCurrentFrame();
+  const p = pulseAt >= 0 ? interpolate(f, [pulseAt, pulseAt + 8, pulseAt + 22], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 0;
+  return (
+  <div style={{ position: 'absolute', left: 0, right: 0, top: 1546, height: 104, background: p > 0 ? interpolateColors(p, [0, 1], [YEL, MAG]) : YEL, transform: `scale(${1 + 0.04 * p})`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 70px', fontFamily: M, color: INK }}>
     <div><div style={{ fontSize: 20, letterSpacing: 3 }}>READ THE WHOLE ISSUE</div><div style={{ fontSize: 32, fontWeight: 700 }}>{link}</div></div>
-    <div style={{ width: 60, height: 60, borderRadius: 30, background: INK, color: YEL, display: 'grid', placeItems: 'center', fontSize: 34 }}>→</div>
+    <div style={{ width: 60, height: 60, borderRadius: 30, background: INK, color: YEL, display: 'grid', placeItems: 'center', fontSize: 34, transform: `translateX(${p * 14}px)` }}>→</div>
   </div>
-);
+  );
+};
 
 /** The Story cut's running head: the issue and the card's number. Nothing in the Reel cut. */
 export const Kicker = ({ year, n, outOf, dark = false }) => {

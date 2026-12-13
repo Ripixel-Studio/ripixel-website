@@ -32,7 +32,7 @@ const Reel = ({ deck, cut, slots = [] }) => {
           );
         })}
         {slots.slice(1).map((s, i) => <Wipe key={s.id} at={s.from} dir={i % 2 ? -1 : 1} />)}
-        {cut === 'story' && <Band link={deck?.link || ''} />}
+        {cut === 'story' && <Band link={deck?.link || ''} pulseAt={slots.at(-1)?.id === 'next' ? slots.at(-1).from + 90 : -1} />}
       </AbsoluteFill>
     </SafeProvider>
   );

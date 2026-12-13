@@ -9,6 +9,9 @@ import { Clock } from './clock.jsx';
 import { Races } from './races.jsx';
 import { Pbs } from './pbs.jsx';
 import { Mix } from './mix.jsx';
+import { Awards } from './awards.jsx';
+import { Offclock } from './offclock.jsx';
+import { Next } from './next.jsx';
 
 export const SCENES = {
   cover: Cover,
@@ -20,4 +23,7 @@ export const SCENES = {
   races: Races,
   pbs: Pbs,
   mix: Mix,
+  awards: Awards,
+  offclock: Offclock,
+  next: Next,
 };
