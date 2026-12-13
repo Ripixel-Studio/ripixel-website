@@ -54,7 +54,7 @@
         <li><a href="#yr-pbs"><span>07</span> Every PB</a></li>
         <li><a href="#yr-out"><span>08</span> Out there</a></li>
         <li><a href="#yr-awards"><span>09</span> The awards</a></li>
-        {{#if offClock}}<li><a href="#yr-off"><span>10</span> Off the clock</a></li>{{/if}}
+        {{#if offParts}}<li><a href="#yr-off"><span>10</span> Off the clock</a></li>{{/if}}
         <li><a href="#yr-next"><span>11</span> Next issue</a></li>
       </ol>
     </nav>
@@ -397,28 +397,66 @@
     </ol>
   </section>
 
-  {{!-- ─── 10 OFF THE CLOCK ─────────────────────────────── --}}
-  {{#if offClock}}
+  {{!-- ─── 10 OFF THE CLOCK: the hours in between, in four parts (tasks/fitness-off-clock.mjs
+       offTheClockParts; the life sidecar). A part with nothing in it is left out. ─── --}}
+  {{#if offParts}}
   <section class="yr-ch yr-off" id="yr-off">
-    <div class="yr-head" data-reveal><span class="yr-head__n">10</span><h2 class="yr-h2">Off the clock<span>.</span></h2><span class="yr-head__note">the hours in between</span></div>
-    {{#with offClock}}
-    <ol class="yr-numbers yr-off__numbers">
-      {{#each numbers}}
-      <li class="yr-num yr-num--{{key}}" data-reveal>
-        <span class="yr-num__value"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b></span>
-        <span class="yr-num__label">{{label}}</span>
-      </li>
-      {{/each}}
-    </ol>
-    {{#if saw.length}}
-    <div class="yr-off__saw" data-reveal>
-      <div class="yr-kicker">SAW IT LIVE</div>
-      <ol>{{#each saw}}<li>{{this}}</li>{{/each}}</ol>
+    <div class="yr-head" data-reveal><span class="yr-head__n">10</span><h2 class="yr-h2">Off the clock<span>.</span></h2><span class="yr-head__note" data-type>the hours in between</span></div>
+    {{#with offParts}}
+
+    {{#if watching}}{{#with watching}}
+    <div class="yr-offpart yr-offpart--watch" data-reveal>
+      <h3 class="yr-offpart__h"><span>10a</span> Watching</h3>
+      {{#if numbers.length}}<ol class="yr-offnums">{{#each numbers}}<li class="yr-offnum" style="--i: {{@index}}"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b>{{#if unit}}<small>{{unit}}</small>{{/if}}<span>{{label}}</span></li>{{/each}}</ol>{{/if}}
+      {{#if posters.length}}
+      <ol class="yr-posters" aria-label="On the telly">
+        {{#each posters}}<li class="yr-poster" style="--i: {{@index}}"><img src="{{poster}}" alt="{{title}}" loading="lazy" decoding="async" width="342" height="513"><span class="yr-poster__m">{{month}}</span><span class="yr-poster__cap"><b>{{title}}</b>{{#if reason}}<small>{{reason}}</small>{{/if}}</span></li>{{/each}}
+      </ol>
+      {{/if}}
+      {{#if channels.length}}
+      <div class="yr-channels">
+        <div class="yr-kicker">ON REPEAT · YOUTUBE</div>
+        <ol style="--dmax: {{channels.[0].days}}">{{#each channels}}<li style="--i: {{@index}}; --d: {{days}}"><b>{{title}}</b><i aria-hidden="true"></i><span>{{days}} days</span></li>{{/each}}</ol>
+      </div>
+      {{/if}}
     </div>
-    {{/if}}
-    {{#if notables.length}}
-    <ul class="yr-off__notables" data-reveal>{{#each notables}}<li><span>{{kind}}</span> {{title}}</li>{{/each}}</ul>
-    {{/if}}
+    {{/with}}{{/if}}
+
+    {{#if listening}}{{#with listening}}
+    <div class="yr-offpart yr-offpart--listen" data-reveal>
+      <h3 class="yr-offpart__h"><span>10b</span> Listening</h3>
+      {{#if numbers.length}}<ol class="yr-offnums">{{#each numbers}}<li class="yr-offnum" style="--i: {{@index}}"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b><span>{{label}}</span></li>{{/each}}</ol>{{/if}}
+      {{#if artists.length}}
+      <div class="yr-rotation">
+        <div class="yr-kicker">IN HEAVY ROTATION</div>
+        <ol>{{#each artists}}<li style="--i: {{@index}}"><span class="yr-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>{{title}}</b><small>{{month}}</small></li>{{/each}}</ol>
+      </div>
+      {{/if}}
+      {{#if podcasts.length}}<p class="yr-pods"><span class="yr-kicker">IN THE EARS</span> {{#each podcasts}}<span class="yr-pod" style="--i: {{@index}}">{{title}}</span> {{/each}}</p>{{/if}}
+    </div>
+    {{/with}}{{/if}}
+
+    {{#if reading}}{{#with reading}}
+    <div class="yr-offpart yr-offpart--read" data-reveal>
+      <h3 class="yr-offpart__h"><span>10c</span> Reading</h3>
+      {{#if numbers.length}}<ol class="yr-offnums">{{#each numbers}}<li class="yr-offnum" style="--i: {{@index}}"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b><span>{{label}}</span></li>{{/each}}</ol>{{/if}}
+      {{#if books.length}}
+      <ol class="yr-shelf" aria-label="On the shelf">
+        {{#each books}}<li class="yr-book" style="--i: {{@index}}"><b>{{title}}</b>{{#if by}}<small>{{by}}</small>{{/if}}</li>{{/each}}
+      </ol>
+      {{/if}}
+    </div>
+    {{/with}}{{/if}}
+
+    {{#if live}}{{#with live}}
+    <div class="yr-offpart yr-offpart--live" data-reveal>
+      <h3 class="yr-offpart__h"><span>10d</span> Saw it live</h3>
+      <ol class="yr-stubs">
+        {{#each shows}}<li class="yr-stub" style="--i: {{@index}}"><span class="yr-stub__m">{{month}}</span><b>{{title}}</b><span class="yr-stub__admit" aria-hidden="true">ADMIT ONE</span></li>{{/each}}
+      </ol>
+    </div>
+    {{/with}}{{/if}}
+
     {{/with}}
   </section>
   {{/if}}
@@ -434,36 +472,5 @@
   </section>
 </article>
 
-<script>
-  // Reveal chapters as they scroll in and count the big numbers up. Nothing moves when
-  // reduced motion is asked for; without this script everything is simply there.
-  (function () {
-    var root = document.querySelector('[data-yr]');
-    if (!root) return;
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still || !('IntersectionObserver' in window)) return;
-    root.classList.add('yr--moving');
-    function count(el) {
-      var to = Number(el.getAttribute('data-count')) || 0, shown = el.getAttribute('data-display') || String(to);
-      if (to < 2) return;
-      var t0 = null, dur = Math.min(1600, 500 + to * 2);
-      function frame(t) {
-        if (t0 === null) t0 = t;
-        var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-        el.textContent = p < 1 ? Math.round(to * e).toLocaleString('en-GB') : shown;
-        if (p < 1) requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        en.target.classList.add('is-in');
-        en.target.querySelectorAll('[data-count]').forEach(count);
-        io.unobserve(en.target);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    root.querySelectorAll('[data-reveal]').forEach(function (el) { io.observe(el); });
-  })();
-</script>
+{{> yr-motion}}
 {{/with}}

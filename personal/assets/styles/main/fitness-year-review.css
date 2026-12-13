@@ -590,15 +590,6 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 
 /* ─── 09 next ─── */
 /* ─── 10 off the clock ─── */
-.yr-off__numbers .yr-num { --c: var(--ink-magenta); }
-.yr-off__numbers .yr-num:nth-child(even) { --c: var(--ink-blue); }
-.yr-off__numbers .yr-num__value { font: 400 clamp(48px, 6vw, 88px)/1 var(--f-disp); }
-.yr-off__saw { margin-top: clamp(18px, 2.4vw, 30px); }
-.yr-off__saw ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 14px; }
-.yr-off__saw li { padding: 8px 14px; background: var(--paper-4); border: 2.5px solid var(--ink); border-left: 10px solid var(--ink-magenta); font: 400 clamp(18px, 1.8vw, 24px)/1.1 var(--f-disp); transform: rotate(-.6deg); max-width: 100%; overflow-wrap: anywhere; }
-.yr-off__saw li:nth-child(even) { transform: rotate(.7deg); border-left-color: var(--ink-yellow); }
-.yr-off__notables { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font: 500 16px/1.4 var(--f-sans); }
-.yr-off__notables span { font: 700 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-section); margin-right: 6px; }
 
 .yr-next { padding: clamp(18px, 3vw, 40px); background: var(--ink); color: var(--paper-4); border: 4px solid var(--ink); box-shadow: 10px 10px 0 var(--ink-yellow); }
 .yr-next .yr-head { border-color: var(--paper-4); }
@@ -676,4 +667,98 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 @media (min-width: 1700px) {
   .yr-prog { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .yr-awards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* ─── 10 OFF THE CLOCK: four parts (watching, listening, reading, saw it live) ─── */
+.yr-offpart { margin-top: clamp(26px, 3.4vw, 46px); }
+.yr-offpart__h {
+  display: inline-flex; align-items: center; gap: 12px; margin: 0 0 16px;
+  font: 400 clamp(30px, 4vw, 58px)/1 var(--f-disp); text-transform: uppercase;
+  background: var(--ink); color: var(--paper-4); padding: 6px 16px 4px 8px; transform: rotate(-1.2deg);
+  box-shadow: 6px 6px 0 var(--c, var(--ink-magenta));
+}
+.yr-offpart__h span { font: 700 12px var(--f-mono); letter-spacing: .12em; color: var(--ink); background: var(--c, var(--ink-magenta)); padding: 4px 7px; }
+.yr-offpart--watch { --c: var(--ink-magenta); }
+.yr-offpart--listen { --c: var(--ink-blue); }
+.yr-offpart--read { --c: var(--ink-green); }
+.yr-offpart--live { --c: var(--ink-yellow); }
+.yr-offpart--listen .yr-offpart__h span, .yr-offpart--watch .yr-offpart__h span { color: var(--paper-4); }
+
+.yr-offnums { margin: 0 0 18px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 34px; }
+.yr-offnum { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 4px; }
+.yr-offnum b { font: 400 clamp(52px, 6.4vw, 100px)/.9 var(--f-disp); font-variant-numeric: tabular-nums; color: var(--ink); }
+.yr-offnum small { font: 700 clamp(16px, 1.6vw, 24px) var(--f-mono); }
+.yr-offnum span { grid-column: 1 / -1; font: 700 11px var(--f-mono); letter-spacing: .14em; text-transform: uppercase; border-top: 3px solid var(--c); padding-top: 4px; margin-top: 4px; }
+
+/* the poster rack: a row you can swipe, every poster tilted, the month on a tab */
+.yr-posters {
+  margin: 0 -6px; padding: 14px 6px 22px; list-style: none; display: flex; gap: clamp(12px, 1.6vw, 22px);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+}
+.yr-poster { position: relative; flex: 0 0 clamp(124px, 14vw, 190px); scroll-snap-align: start; transform: rotate(-1.6deg); }
+.yr-poster:nth-child(3n+2) { transform: rotate(.4deg); } .yr-poster:nth-child(3n) { transform: rotate(1.8deg); }
+.yr-poster img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: var(--ink); }
+.yr-poster:nth-child(3n+1) img { box-shadow: 6px 6px 0 var(--ink-magenta); }
+.yr-poster:nth-child(3n+2) img { box-shadow: 6px 6px 0 var(--ink-blue); }
+.yr-poster__m { position: absolute; top: -10px; left: 10px; font: 700 11px var(--f-mono); letter-spacing: .1em; background: var(--ink-yellow); border: 2px solid var(--ink); padding: 2px 6px; text-transform: uppercase; }
+.yr-poster__cap { display: block; margin-top: 10px; font: 400 clamp(15px, 1.4vw, 19px)/1.05 var(--f-disp); text-transform: uppercase; }
+.yr-poster__cap b { font-weight: 400; display: block; }
+.yr-poster__cap small { display: block; margin-top: 4px; font: 11px/1.3 var(--f-mono); text-transform: none; opacity: .75; }
+
+/* YouTube channels: a bar each, as long as the days watched */
+.yr-channels { margin-top: 10px; max-width: 760px; }
+.yr-channels ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.yr-channels li { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; align-items: center; gap: 12px; font: 600 15px var(--f-sans); }
+.yr-channels b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yr-channels i { height: 14px; width: calc(var(--d) / var(--dmax, 30) * 100%); max-width: 100%; background: var(--ink-magenta); border: 2px solid var(--ink); transform-origin: left; }
+.yr-channels span { font: 700 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
+
+/* heavy rotation: the artists, each with its own little equaliser */
+.yr-rotation ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.yr-rotation li { display: flex; align-items: baseline; gap: 10px; }
+.yr-rotation b { font: 400 clamp(28px, 3.6vw, 54px)/1 var(--f-disp); text-transform: uppercase; }
+.yr-rotation li:nth-child(3n+1) b { color: var(--ink-blue); } .yr-rotation li:nth-child(3n+2) b { color: var(--ink-magenta); }
+.yr-rotation small { font: 700 10px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+.yr-eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; }
+.yr-eq i { width: 5px; height: 100%; background: var(--ink); transform-origin: bottom; transform: scaleY(.5); }
+.yr-eq i:nth-child(2) { transform: scaleY(.85); } .yr-eq i:nth-child(3) { transform: scaleY(.35); } .yr-eq i:nth-child(4) { transform: scaleY(.65); }
+.yr-pods { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.yr-pods .yr-kicker { margin: 0 6px 0 0; }
+.yr-pod { font: 700 13px var(--f-mono); padding: 6px 10px; border: 2.5px solid var(--ink); background: var(--paper-4); box-shadow: 3px 3px 0 var(--ink-blue); }
+
+/* the shelf: a spine per book, standing on a plank */
+.yr-shelf { margin: 0; padding: 0 8px; list-style: none; display: flex; align-items: flex-end; gap: 6px; min-height: 350px; border-bottom: 10px solid var(--ink); overflow-x: auto; }
+.yr-book {
+  flex: 0 0 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  height: 300px; width: clamp(56px, 6vw, 74px); padding: 14px 10px; box-sizing: border-box; overflow: hidden;
+  background: var(--ink-green); color: var(--paper-4); border: 3px solid var(--ink);
+}
+.yr-book:nth-child(3n+2) { height: 330px; } .yr-book:nth-child(3n) { height: 280px; }
+.yr-book:nth-child(4n+2) { background: var(--ink-magenta); } .yr-book:nth-child(4n+3) { background: var(--ink-yellow); color: var(--ink); } .yr-book:nth-child(4n) { background: var(--ink-blue); }
+.yr-book:nth-child(3n) { margin-left: 8px; }
+.yr-book b { font: 400 clamp(17px, 1.7vw, 22px)/1 var(--f-disp); text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex-shrink: 0; }
+.yr-book small { font: 700 10px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .85; white-space: nowrap; }
+
+/* saw it live: ticket stubs */
+.yr-stubs { margin: 0; padding: 6px 0 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.yr-stub {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; padding: 12px 16px 12px 0;
+  background: var(--paper-4); border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-.8deg); padding-right: 70px;
+}
+.yr-stub:nth-child(even) { transform: rotate(.8deg); }
+.yr-stub__m { grid-row: span 2; align-self: stretch; display: grid; place-items: center; padding: 0 12px; font: 400 26px/1 var(--f-disp); background: var(--ink-yellow); border-right: 3px dashed var(--ink); margin: -12px 0; text-transform: uppercase; }
+.yr-stub:nth-child(3n+2) .yr-stub__m { background: var(--ink-magenta); color: var(--paper-4); }
+.yr-stub:nth-child(3n) .yr-stub__m { background: var(--ink-blue); color: var(--paper-4); }
+.yr-stub b { font: 400 clamp(18px, 1.6vw, 23px)/1.02 var(--f-disp); text-transform: uppercase; overflow-wrap: break-word; hyphens: manual; min-width: 0; }
+.yr-stub__admit { font: 700 9px var(--f-mono); letter-spacing: .3em; opacity: .55; }
+
+@media (max-width: 640px) {
+  .yr-channels li { grid-template-columns: minmax(0, 1fr) auto; }
+  .yr-channels i { grid-column: 1 / -1; grid-row: 2; }
+  .yr-shelf { min-height: 300px; gap: 4px; }
+  .yr-book { width: 52px; padding: 10px 6px; gap: 4px; height: 280px; }
+  .yr-book:nth-child(3n+2) { height: 300px; } .yr-book:nth-child(3n) { height: 262px; }
+  .yr-book b { font-size: 15px; }
 }

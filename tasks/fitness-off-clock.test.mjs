@@ -93,3 +93,12 @@ describe('off the clock, in four parts (the page)', () => {
     assert.equal(offTheClockParts({}), null);
   });
 });
+
+test('posters: at most 12, spread across the year (the first and the last kept), not just the latest', () => {
+  const notable = Array.from({ length: 30 }, (_, i) => ({ kind: 'film', title: `F${i}`, month: `2026-${String(1 + Math.floor(i / 2.5)).padStart(2, '0')}`, poster: `https://img.test/${i}.jpg` }));
+  const p = offTheClockParts({ watching: { notable } });
+  assert.equal(p.watching.posters.length, 12);
+  assert.equal(p.watching.posters[0].title, 'F0');
+  assert.equal(p.watching.posters[11].title, 'F29');
+  assert.ok(new Set(p.watching.posters.map((x) => x.month)).size >= 8, 'many months');
+});

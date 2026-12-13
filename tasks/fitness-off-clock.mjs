@@ -53,6 +53,8 @@ const notablesOf = (part, kinds) => (Array.isArray(part?.notable) ? part.notable
   .map((/** @type {any} */ x, /** @type {number} */ i) => ({ x, i }))
   .sort((a, b) => String(a.x.month ?? '').localeCompare(String(b.x.month ?? '')) || a.i - b.i)
   .map(({ x }) => x);
+/** At most n of a list, evenly spaced, the first and the last kept. @template T @param {T[]} xs @param {number} n @returns {T[]} */
+const spread = (xs, n) => (xs.length <= n ? xs : Array.from({ length: n }, (_, i) => xs[Math.round((i * (xs.length - 1)) / (n - 1))]));
 /** @param {[string, number, string, string?][]} rows */
 const numbersOf = (rows) => rows.filter(([, v]) => v > 0)
   .map(([key, v, label, unit = '']) => ({ key, value: v, display: v.toLocaleString('en-GB'), label, unit }));
@@ -80,7 +82,7 @@ export function offTheClockParts(period) {
     ['tv', n(w.hours), 'hours of telly', 'h'], ['youtube', n(w.youtubeHours), 'hours of YouTube', 'h'],
   ]);
   const watching = watchingNumbers.length || posters.length || channels.length
-    ? { numbers: watchingNumbers, posters: posters.slice(-12), channels } : null;
+    ? { numbers: watchingNumbers, posters: spread(posters, 12), channels } : null;
 
   const artists = notablesOf(period.listening, ['artist']).map((x) => ({ title: clip(x.title, 28), month: monthOf(x.month) })).slice(0, 10);
   const podcasts = notablesOf(period.listening, ['podcast']).map((x) => ({ title: clip(x.title, 36), month: monthOf(x.month) })).slice(0, 4);
