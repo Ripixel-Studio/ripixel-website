@@ -27,7 +27,6 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
 import { getSharp } from '../scripts/generate-og-images.mjs';
@@ -183,7 +182,7 @@ export function yearDeckModel(review, opts = {}) {
     });
   }
   const races = review?.races;
-  const tickets = pickTickets(races?.tickets || [], races?.parkrun ? 5 : 6);
+  const tickets = pickTickets(races?.tickets || [], 5) // the races scene shows five;
   if (tickets.length || races?.parkrun) {
     cards.push({
       id: 'races', label: 'Race day',
@@ -302,23 +301,6 @@ async function photoData(url, photoDir, o) {
   return `data:image/jpeg;base64,${jpg.toString('base64')}`;
 }
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** @type {string | null} */
-let reelHash = null;
-/** sha1 over every file of the reel's source (reel/), in path order. */
-async function reelSourceHash() {
-  if (reelHash) return reelHash;
-  const dir = path.join(ROOT, 'reel');
-  const files = (await fs.readdir(dir, { recursive: true, withFileTypes: true }))
-    .filter((d) => d.isFile())
-    .map((d) => path.relative(dir, path.join(d.parentPath ?? d.path, d.name)).split(path.sep).join('/'))
-    .sort();
-  const h = crypto.createHash('sha1');
-  for (const f of files) h.update(`${f}\n`).update(await fs.readFile(path.join(dir, f))).update('\n');
-  reelHash = h.digest('hex');
-  return reelHash;
-}
-
 /**
  * The deck with its photos embedded: Chrome never fetches. A photo that will not load is ''.
  * @param {any} deck @param {string} photoDir @param {{ fetchImpl?: typeof fetch, offline?: boolean }} o @param {any} logger
@@ -370,7 +352,7 @@ export async function renderYearDeck(review, opts) {
     const deck = await embedPhotos(model, path.join(cacheDir, 'photos'), opts, logger);
     await fs.mkdir(cache, { recursive: true });
     await fs.writeFile(path.join(cache, 'deck.json'), JSON.stringify(deck));
-    const hash = sha([DECK_VERSION, await reelSourceHash(), JSON.stringify(deck)].join('\n'));
+    const hash = sha([DECK_VERSION, await (await import('./fitness-year-reel.mjs')).reelSourceHash(), JSON.stringify(deck)].join('\n'));
     /** @type {{ cards: { name: string, n: number, id: string }[], reel: { name: string, seconds: number }, story: { name: string, seconds: number, part: number }[] } | null} */
     let made = null;
     let hit = false;

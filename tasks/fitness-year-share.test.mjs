@@ -281,3 +281,19 @@ describe('rendering the reel', () => {
     }
   });
 });
+
+describe('final review fixes', () => {
+  const tk = (/** @type {number} */ i) => ({ title: `Race ${i}`, value: '1:00:00', unit: '', date: `Sun ${i} Mar`, pb: false, stamp: 'MARATHON', typeClass: 'fit-type--run' });
+  test('races: five tickets whether or not there is a parkrun strip, the rest counted in "more"', () => {
+    const r = { ...review, races: { ...review.races, tickets: Array.from({ length: 8 }, (_, i) => tk(i)), parkrun: null } };
+    const c = yearDeckModel(r).cards.find((x) => x.id === 'races');
+    assert.equal(c.tickets.length, 5);
+    assert.equal(c.more, 3);
+  });
+  test('next issue: only races in the next year', () => {
+    const r = buildYearReview(yearFile, storyContext({ files, entries, roundupFiles: [yearFile], showPhotos: true }), {
+      upcoming: [{ title: 'Next Year Race', start: '2027-02-01T09:00:00Z', kind: 'race' }, { title: 'Two Years On', start: '2028-03-01T09:00:00Z', kind: 'race' }],
+    });
+    assert.deepEqual(r.upcoming.map((/** @type {any} */ u) => u.title), ['Next Year Race']);
+  });
+});

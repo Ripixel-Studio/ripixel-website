@@ -204,7 +204,7 @@ the year roundup's share deck as motion: twelve scenes in the riso zine look, re
   back, an ink wipe between each, the Story cut's link band), `motion.jsx` (palette, fonts,
   the moves every scene shares, the two cuts' safe areas), `timeline.mjs` (scene lengths
   on a 120 bpm grid, the Story split), `scenes/` (one file per deck card id).
-- `tasks/fitness-year-reel.mjs` — Chrome, the bundle, `renderReel`: a card per scene (its
+- `tasks/fitness-year-reel.mjs` — Chrome, the bundle (kept in `.cache/reel-bundle/<reel source hash>`, reused until `reel/` changes), `renderReel`: a card per scene (its
   settled frame), the **Reel cut** (`reel.mp4`, one file, no band, Reel-safe margins) and
   the **Story cut** with the link band in parts of 58 s or less (`story-1.mp4`, …;
   Stories cut at 60 s). H.264 yuv420p 30 fps with a silent audio track.

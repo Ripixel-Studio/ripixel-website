@@ -2,10 +2,10 @@
 // race days pop a star, the "days moving" counter climbs with the fill, and the legend
 // settles as the fill ends: no dead hold.
 import React from 'react';
-import { useCurrentFrame, interpolate, Easing, spring } from 'remotion';
+import { useCurrentFrame, spring } from 'remotion';
 import { Paper, Rise, Kicker, useSafe, ease, INK, D, M } from '../motion.jsx';
+import { FILL, dayStart } from '../layout.mjs';
 
-const FILL = [26, 206]; // frames the year takes to fill
 const GAP = 30;
 
 export const Days = ({ card, deck }) => {
@@ -14,12 +14,14 @@ export const Days = ({ card, deck }) => {
   const months = card?.months || [];
   const colW = (safe.width - 3 * GAP) / 4;
   const cell = Math.floor((colW + 5) / 7) - 5;
-  const progress = interpolate(f, FILL, [0, 365], { easing: Easing.inOut(Easing.quad), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const n = months.reduce((s, m) => s + m.days.length, 0);
   let idx = 0, moving = 0;
+  // each day pops in on its own clock (layout.mjs dayStart), so the last ones settle too
   const blocks = months.map((m) => m.days.map((d) => {
     const i = idx++;
-    if (i < progress && d.ink && !d.future) moving++;
-    return { ...d, i };
+    const local = f - dayStart(i, n);
+    if (local > 0 && d.ink && !d.future) moving++;
+    return { ...d, i, local };
   }));
   const legend = (card?.legend || []).slice(0, 7);
   const gridTop = safe.top + 250;
@@ -40,7 +42,7 @@ export const Days = ({ card, deck }) => {
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(7, ${cell}px)`, gap: 5 }}>
               {Array.from({ length: m.lead || 0 }).map((_, k) => <div key={`l${k}`} />)}
               {blocks[mi].map((d) => {
-                const local = progress - d.i;
+                const { local } = d;
                 const s = local > 0 ? spring({ frame: local * 1.1, fps: 30, config: { damping: 8, stiffness: 200 } }) : 0;
                 const ghost = ease(f, 6 + mi * 2, 18 + mi * 2);
                 return (

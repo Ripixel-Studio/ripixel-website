@@ -4,6 +4,9 @@
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'remotion';
 import { Paper, Rise, Type, Kicker, useSafe, ease, pop, INK, MAG, PAPER, YEL, M, D } from '../motion.jsx';
+import { labelRows } from '../layout.mjs';
+
+const LABEL_W = 260, ROW_H = 100;
 
 const DRAW = [15, 105];
 const CHART_H = 520;
@@ -16,11 +19,12 @@ export const Arc = ({ card, deck }) => {
   const t = interpolate(f, DRAW, [0, 1], { easing: Easing.inOut(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const top = safe.top + 430;
   const highs = card?.highs || [];
+  const rows = labelRows(highs.map((hi) => hi.x * sx), safe.width, LABEL_W);
   return (
     <Paper blot={YEL}>
       <Kicker year={deck.year} n={card.n} outOf={card.outOf} />
       <div style={{ position: 'absolute', left: safe.left, top: safe.top, width: safe.width }}>
-        <Rise text="The shape of the year" at={2} size={112} />
+        <Rise text="The shape of the year" at={2} size={100} />
         <Type text="hours a week, January to December" at={14} cps={2.6} style={{ fontSize: 24, marginTop: 10 }} />
       </div>
       <svg width={safe.width} height={CHART_H} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ position: 'absolute', left: safe.left, top, overflow: 'visible' }}>
@@ -33,17 +37,18 @@ export const Arc = ({ card, deck }) => {
         const at = interpolate(hi.x / w, [0, 1], DRAW);
         const p = passed ? pop(f, at, { damping: 10, stiffness: 170 }) : 0;
         const x = safe.left + hi.x * sx, y = top + hi.y * sy;
-        const lane = top - 150;
-        const labelLeft = Math.min(x - 10, safe.left + safe.width - 260);
+        const row = rows[i];
+        const lane = top - 96 - Math.max(0, row) * ROW_H; // row 0 nearest the chart
+        const labelLeft = safe.left + Math.min(hi.x * sx, safe.width - LABEL_W);
         return (
           <React.Fragment key={i}>
-            <div style={{ position: 'absolute', left: x - 1.5, top: lane + 100, width: 3, height: Math.max(0, y - lane - 100), background: INK, transformOrigin: 'bottom', transform: `scaleY(${p})` }} />
+            {row >= 0 && <div style={{ position: 'absolute', left: x - 1.5, top: lane + 30, zIndex: 1, width: 3, height: Math.max(0, y - lane - 30), background: INK, transformOrigin: 'bottom', transform: `scaleY(${p})` }} />}
             <div style={{ position: 'absolute', left: x - 12, top: y - 12, width: 24, height: 24, borderRadius: 12, background: MAG, border: `3px solid ${INK}`, transform: `scale(${p})` }} />
-            <div style={{ position: 'absolute', left: labelLeft, top: lane, width: 260, transform: `translateY(${(1 - p) * 30}px)`, opacity: Math.min(1, p * 2) }}>
+            {row >= 0 && <div style={{ position: 'absolute', left: labelLeft, top: lane, zIndex: 2, width: LABEL_W - 12, background: PAPER, paddingLeft: 6, transform: `translateY(${(1 - p) * 30}px)`, opacity: Math.min(1, p * 2) }}>
               <span style={{ background: MAG, color: PAPER, fontFamily: M, fontWeight: 700, fontSize: 20, letterSpacing: 2, padding: '4px 10px', display: 'inline-block', transform: 'rotate(-3deg)' }}>{hi.stamp}</span>
               <div style={{ fontFamily: M, fontSize: 18, fontWeight: 700, marginTop: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hi.title}</div>
               <div style={{ fontFamily: M, fontSize: 18 }}>{hi.date}</div>
-            </div>
+            </div>}
           </React.Fragment>
         );
       })}

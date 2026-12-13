@@ -4,6 +4,7 @@
 import React from 'react';
 import { Img, useCurrentFrame } from 'remotion';
 import { Paper, Rise, Type, Kicker, YearInk, useSafe, pop, ease, INK, YEL, MAG, D, M } from '../motion.jsx';
+import { coverLayout } from '../layout.mjs';
 
 const SPOTS = [[0, 10, -7], [300, 0, 5], [600, 30, -3], [130, 300, 6], [450, 290, -5]];
 
@@ -23,9 +24,10 @@ export const Cover = ({ card, deck }) => {
   const safe = useSafe();
   const photos = (card?.photos || []).filter((p) => p && p.url).slice(0, 5);
   const k = safe.width / 940;
-  const titleTop = safe.top + (photos.length ? 650 : 120);
+  const { titleTop, stickerTop, settled } = coverLayout(safe, photos.length > 0);
+  const at = (/** @type {number} */ n) => (settled ? n - 120 : n); // no photos: frame 0 is the settled cover
   const sticker = card?.sticker;
-  const sp = pop(f, 38, { damping: 8, stiffness: 160 });
+  const sp = pop(f, at(38), { damping: 8, stiffness: 160 });
   return (
     <Paper blot={MAG}>
       <Kicker year={deck.year} n={card.n} outOf={card.outOf} />
@@ -33,19 +35,19 @@ export const Cover = ({ card, deck }) => {
         {photos.map((p, i) => <Polaroid key={i} photo={p} x={SPOTS[i][0] * k} y={SPOTS[i][1]} r={SPOTS[i][2]} at={4 + (i - 2) * 6} settled={i < 2} />)}
       </div>
       {sticker && (
-        <div style={{ position: 'absolute', left: safe.left + safe.width - 210, top: titleTop - 230, width: 200, height: 200, borderRadius: 100, background: YEL, border: `4px solid ${INK}`, display: 'grid', placeItems: 'center', textAlign: 'center', transform: `rotate(${-12 + (1 - sp) * 40}deg) scale(${sp})` }}>
+        <div style={{ position: 'absolute', left: safe.left + safe.width - 210, top: stickerTop, width: 200, height: 200, borderRadius: 100, background: YEL, border: `4px solid ${INK}`, display: 'grid', placeItems: 'center', textAlign: 'center', transform: `rotate(${-12 + (1 - sp) * 40}deg) scale(${sp})` }}>
           <div><div style={{ fontFamily: D, fontSize: 68, lineHeight: 1 }}>{sticker.value}</div><div style={{ fontFamily: M, fontSize: 18, fontWeight: 700, letterSpacing: 1 }}>{String(sticker.label).toUpperCase()}</div></div>
         </div>
       )}
       <div style={{ position: 'absolute', left: safe.left, top: titleTop, width: safe.width }}>
-        <Type text="JAMES KING · THE FITNESS ZINE · THE ANNUAL ISSUE" at={6} cps={2.4} style={{ fontSize: 22 }} />
-        <Rise text="The year in sweat" at={10} size={104} style={{ marginTop: 6 }} />
+        <Type text="JAMES KING · THE FITNESS ZINE · THE ANNUAL ISSUE" at={at(6)} cps={2.4} style={{ fontSize: 22 }} />
+        <Rise text="The year in sweat" at={at(10)} size={104} style={{ marginTop: 6 }} />
       </div>
       <div style={{ position: 'absolute', left: safe.left - 6, top: titleTop + 150 }}>
-        <YearInk text={String(deck.year)} size={270} at={-8} />
+        <YearInk text={String(deck.year)} size={270} at={-8} settled={settled} />
       </div>
-      <div style={{ position: 'absolute', left: safe.left, top: titleTop + 440, width: safe.width, opacity: ease(f, 60, 70) }}>
-        {(card?.strap || []).slice(0, 3).map((line, i) => <Type key={i} text={line} at={62 + i * 14} cps={2.6} style={{ fontSize: 24, fontWeight: 700 }} />)}
+      <div style={{ position: 'absolute', left: safe.left, top: titleTop + 440, width: safe.width, opacity: ease(f, at(60), at(70)) }}>
+        {(card?.strap || []).slice(0, 3).map((line, i) => <Type key={i} text={line} at={at(62 + i * 14)} cps={2.6} style={{ fontSize: 24, fontWeight: 700 }} />)}
       </div>
     </Paper>
   );

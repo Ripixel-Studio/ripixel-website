@@ -121,3 +121,49 @@ describe('rendering the reel', () => {
     assert.ok(stats.channels.some((c) => c.stdev > 10), 'frame 0 has something on it');
   });
 });
+
+// ---- final review fixes ----------------------------------------------------------------
+import { dayStart, FILL, labelRows, coverLayout } from '../reel/layout.mjs';
+
+describe('the reel layout helpers', () => {
+  test('days: every square, the last of a leap year included, starts by the end of the fill and so settles', () => {
+    for (const n of [365, 366]) {
+      assert.ok(dayStart(n - 1, n) <= FILL[1], `day ${n} of ${n} starts by ${FILL[1]}`);
+      assert.equal(dayStart(0, n), FILL[0]);
+      for (let i = 1; i < n; i++) assert.ok(dayStart(i, n) >= dayStart(i - 1, n), 'in order');
+    }
+  });
+  test('arc labels: highs closer than a label width go to another row; no two labels in a row overlap; past two rows, no label', () => {
+    const W = 870, LW = 260;
+    const rows = labelRows([470, 520, 860], W, LW);
+    assert.notEqual(rows[0], rows[1]);
+    const placed = [470, 520, 860].map((x, i) => ({ x: Math.min(x, W - LW), r: rows[i] })).filter((p) => p.r >= 0);
+    for (const a of placed) for (const b of placed) if (a !== b && a.r === b.r) assert.ok(Math.abs(a.x - b.x) >= LW, `row ${a.r}: ${a.x} vs ${b.x}`);
+    assert.deepEqual(labelRows([0, 10, 20], W, LW), [0, 1, -1]);
+    assert.deepEqual(labelRows([0, 300, 600], W, LW), [0, 0, 0]);
+  });
+  test('cover with no photos: the sticker inside the safe area and clear of the kicker, the title settled on frame 0', () => {
+    const reel = { top: 250, bottom: 1500, left: 70, right: 140, band: false };
+    const story = { top: 300, bottom: 1530, left: 70, right: 70, band: true };
+    for (const safe of [reel, story]) {
+      const l = coverLayout(safe, false);
+      assert.ok(l.stickerTop >= safe.top, `sticker at ${l.stickerTop}, safe from ${safe.top}`);
+      assert.ok(l.titleTop + 640 <= safe.bottom, 'the block fits');
+      assert.ok(l.titleTop - safe.top > 150, 'centred, not hugging the top');
+      assert.equal(l.settled, true);
+      const p = coverLayout(safe, true);
+      assert.equal(p.settled, false);
+      assert.ok(p.stickerTop >= safe.top);
+    }
+  });
+});
+
+describe('bundling', () => {
+  test('bundleReel bundles into .cache/reel-bundle and leaves nothing in the system temp dir', { timeout: 300_000 }, async () => {
+    const leftovers = async () => (await fs.readdir(os.tmpdir())).filter((n) => /^(remotion-webpack-bundle-|reel-public-)/.test(n)).length;
+    const before = await leftovers();
+    const url = execFileSync(process.execPath, ['-e', "import('./tasks/fitness-year-reel.mjs').then(async (m) => console.log(await m.bundleReel()))"], { encoding: 'utf8' }).trim().split('\n').at(-1);
+    assert.equal(await leftovers(), before);
+    assert.match(String(url), /\.cache\/reel-bundle\//);
+  });
+});

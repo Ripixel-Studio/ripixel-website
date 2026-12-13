@@ -357,7 +357,7 @@ export function buildYearReview(file, ctx, opts = {}) {
   const reels = [strip.filter((_, i) => i % 2 === 0), strip.filter((_, i) => i % 2 === 1)].filter((r) => r.length);
 
   // ---- next year -------------------------------------------------------------------
-  const upcoming = (opts.upcoming || []).filter((e) => e && e.kind === 'race' && Date.parse(e.start) >= end)
+  const upcoming = (opts.upcoming || []).filter((e) => e && e.kind === 'race' && Date.parse(e.start) >= end && Date.parse(e.start) < Date.UTC(year + 2, 0, 1)) // the next year's, not later
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, 6)
     .map((e) => ({ title: e.title, date: dm(Date.parse(e.start)), tilt: round((rand(e.title) - 0.5) * 4, 2) }));
 
