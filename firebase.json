@@ -160,6 +160,15 @@
               "value": "*"
             }
           ]
+        },
+        {
+          "source": "/life/studio-data/**",
+          "headers": [
+            {
+              "key": "Access-Control-Allow-Origin",
+              "value": "*"
+            }
+          ]
         }
       ],
       "trailingSlash": false

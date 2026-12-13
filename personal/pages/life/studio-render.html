@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Studio renderer · James King</title>
+{{!-- The overlay studio's renderer for other apps (Insta Post Maker's Activities panel).
+      Load it in a hidden iframe and talk to it with postMessage; it draws the same pieces as
+      /life/studio from the same /life/studio-data JSON, so the piece library lives in one place.
+      Everything it returns is public (the numbers are on the activity pages), so it answers any origin.
+
+      Every message is { ns: 'ripixel-studio', ... }. On load it posts { op: 'ready', fonts, families }.
+      Requests carry a `req` number that the reply echoes:
+        { op: 'pieces', id: 'a:<slug>' | 'r:<key>' }
+          -> { ok, item: <the session's data>, pieces: [{ id, name, fam, wide }] }  (those that render for it)
+        { op: 'render', id, piece, font?, tone?: 'light'|'dark', fade?: 'none'|'glow'|'band', str?: 0-100 }
+          -> { ok, png: <data URL>, w, h }  (transparent, 1080 wide, the fade baked in: what Download saves)
+      A failure answers { ok: false, error }. --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Barlow+Condensed:ital,wght@1,800&family=Barlow+Semi+Condensed:wght@600&family=Big+Shoulders+Display:wght@900&family=IBM+Plex+Mono:wght@600&family=Fraunces:opsz,wght@9..144,900&family=DM+Mono:wght@500&family=Archivo+Black&family=Archivo:wght@700&family=Permanent+Marker&family=Space+Mono:wght@700&family=Inter:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/scripts/studio/pieces.{{cacheHash}}.css">
+<style>html, body { margin:0; background:transparent; } #off { position:absolute; left:0; top:0; width:1080px; }</style>
+</head>
+<body>
+<div id="off"></div>
+<script src="/scripts/studio/html-to-image.{{cacheHash}}.js"></script>
+<script src="/scripts/studio/pieces.{{cacheHash}}.js"></script>
+<script>
+(function () {
+  var OV = window.OV, NS = 'ripixel-studio', off = document.getElementById('off'), cache = {};
+  function data(id) {
+    var m = /^([ar]):([a-z0-9-]+)$/.exec(String(id || ''));
+    if (!m) return Promise.reject(new Error('Not a studio id: ' + id));
+    if (!cache[id]) {
+      cache[id] = fetch('/life/studio-data/' + m[1] + '/' + m[2] + '.json').then(function (r) {
+        if (!r.ok) throw new Error('No session ' + id + ' on the site (' + r.status + ')');
+        return r.json();
+      });
+      cache[id].catch(function () { delete cache[id]; });
+    }
+    return cache[id];
+  }
+  function fonts(f) {
+    return Promise.all([document.fonts.load(f.dw + ' 80px ' + f.df), document.fonts.load(f.lw + ' 24px ' + f.lf)]).catch(function () {}).then(function () { return document.fonts.ready; });
+  }
+  var queue = Promise.resolve();  // one render at a time: they share the offscreen stage
+  var ops = {
+    pieces: function (q) {
+      return data(q.id).then(function (d) {
+        var pieces = OV.PIECES.filter(function (p) { return OV.available(p, d); }).map(function (p) { return { id: p.id, name: p.name, fam: p.fam, wide: !!p.wide }; });
+        return { item: d, pieces: pieces };
+      });
+    },
+    render: function (q) {
+      return data(q.id).then(function (d) {
+        var p = OV.PIECES.find(function (x) { return x.id === q.piece; });
+        if (!p || !OV.available(p, d)) throw new Error('Piece ' + q.piece + ' does not render for ' + q.id);
+        var f = OV.FONTS.find(function (x) { return x.id === q.font; }) || OV.FONTS[0];
+        var s = { font: f.id, tone: q.tone === 'dark' ? 'dark' : 'light', fade: ['none', 'glow', 'band'].indexOf(q.fade) >= 0 ? q.fade : 'none', str: q.str == null ? 60 : Math.max(0, Math.min(100, +q.str)) };
+        return fonts(f).then(function () {
+          off.innerHTML = '<div class="stage t-' + s.tone + '" style="position:relative;transform:none;height:auto;width:1080px;box-sizing:border-box;padding:200px 80px;' + OV.vars(s) + '">' + OV.pieceHtml(p, d, s) + '</div>';
+          var node = off.firstElementChild; OV.fitText(off);
+          var w = node.offsetWidth, h = node.offsetHeight;
+          return window.htmlToImage.toPng(node, { pixelRatio: 1 }).then(function (png) { off.innerHTML = ''; return { png: png, w: w, h: h }; });
+        });
+      });
+    },
+  };
+  addEventListener('message', function (e) {
+    var q = e.data; if (!q || q.ns !== NS || !ops[q.op] || !e.source) return;
+    var run = function () { return ops[q.op](q); };
+    var job = q.op === 'render' ? (queue = queue.then(run, run)) : run();
+    job.then(function (r) { e.source.postMessage(Object.assign({ ns: NS, req: q.req, ok: true }, r), '*'); },
+      function (err) { e.source.postMessage({ ns: NS, req: q.req, ok: false, error: String(err && err.message || err) }, '*'); });
+  });
+  var ready = { ns: NS, op: 'ready', fonts: OV.FONTS.map(function (f) { return { id: f.id, name: f.name }; }), families: OV.FAMILIES };
+  if (parent !== window) parent.postMessage(ready, '*');
+})();
+</script>
+</body>
+</html>
