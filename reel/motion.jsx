@@ -1,6 +1,6 @@
 // The year reel's shared look and motion: the riso zine palette, the paper, and the moves
 // every scene uses (words rising, mono typing, numbers counting in misregistered inks, the
-// ink wipe). Ported from the spike (reel/spike-reference.jsx) that James signed off.
+// ink wipe). Ported from the motion test James signed off on 13 Dec 2026.
 import React, { createContext, useContext } from 'react';
 import { AbsoluteFill, useCurrentFrame, interpolate, interpolateColors, spring, Easing, staticFile, delayRender, continueRender } from 'remotion';
 

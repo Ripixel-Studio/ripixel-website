@@ -305,12 +305,12 @@ async function photoData(url, photoDir, o) {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {string | null} */
 let reelHash = null;
-/** sha1 over every file of the reel's source (reel/, bar the spike's reference copy), in path order. */
+/** sha1 over every file of the reel's source (reel/), in path order. */
 async function reelSourceHash() {
   if (reelHash) return reelHash;
   const dir = path.join(ROOT, 'reel');
   const files = (await fs.readdir(dir, { recursive: true, withFileTypes: true }))
-    .filter((d) => d.isFile() && d.name !== 'spike-reference.jsx')
+    .filter((d) => d.isFile())
     .map((d) => path.relative(dir, path.join(d.parentPath ?? d.path, d.name)).split(path.sep).join('/'))
     .sort();
   const h = crypto.createHash('sha1');
