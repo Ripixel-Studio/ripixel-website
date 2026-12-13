@@ -38,6 +38,7 @@ import { storyContext } from './fitness-roundup-story.mjs';
 import { buildYearReview } from './fitness-year-review.mjs';
 import { TYPE_INKS } from './fitness-theme.mjs';
 import { loadPhoto } from './fitness-og-images.mjs';
+import { clip } from './fitness-off-clock.mjs';
 
 /** Bump when the drawing or the encode changes in a way the SVG hash would not see. */
 export const DECK_VERSION = 'yr1';
@@ -146,8 +147,21 @@ export function yearDeckModel(review, opts = {}) {
     lines: (cover.lines || []).slice(0, 3).map((/** @type {any} */ l) => ({ stamp: String(l.stamp || ''), title: String(l.title || ''), ink: inkOf(l.typeClass) })),
     strap: ['hours', 'km', 'races'].map((k) => num(k)).filter(Boolean).map((/** @type {any} */ n) => `${n.display}${n.unit && n.unit.length <= 2 ? n.unit : ''} ${n.unit && n.unit.length > 2 ? `${n.unit} ` : ''}${n.label}`.replace(/\s+/g, ' ').trim()),
   });
+  const be = review?.bookends;
+  if (be?.first && be?.last) {
+    const end = (/** @type {any} */ b) => ({ n: Number(b.n) || 0, title: clip(b.title, 34), date: String(b.date || ''), photo: /^https:\/\//.test(b.photo || '') ? b.photo : '', ink: inkOf(b.typeClass) });
+    cards.push({ id: 'start', label: 'It all started', first: end(be.first), last: end(be.last) });
+  }
   if (picked.length) {
     cards.push({ id: 'numbers', label: 'The numbers', numbers: picked.map((/** @type {any} */ n) => ({ display: String(n.display), unit: String(n.unit || ''), label: String(n.label || ''), quip: String(n.quip || '') })) });
+  }
+  if (review?.days?.cols?.length) {
+    const active = Number(review.days.active) || 0;
+    const blocks = monthBlocks(review.days, year);
+    const counted = blocks.reduce((t, m) => t + m.days.filter((d) => !d.future).length, 0);
+    // The numbers card's own words for it ("out of 319"), so the two cards agree.
+    const outOf = /^out of \d+/.test(num('days')?.quip || '') ? num('days').quip : `out of ${counted}`;
+    cards.push({ id: 'days', label: 'Every single day', active, outOfDays: outOf, months: blocks, legend: legendOf(review.days).slice(0, 8) });
   }
   const arc = review?.arc;
   if (arc?.line && arc.w && arc.h) {
@@ -160,13 +174,17 @@ export function yearDeckModel(review, opts = {}) {
       lows: lows.map((l) => ({ x: l.x, y: l.y, title: String(l.title || ''), date: String(l.date || '') })),
     });
   }
-  if (review?.days?.cols?.length) {
-    const active = Number(review.days.active) || 0;
-    const blocks = monthBlocks(review.days, year);
-    const counted = blocks.reduce((t, m) => t + m.days.filter((d) => !d.future).length, 0);
-    // The numbers card's own words for it ("out of 319"), so the two cards agree.
-    const outOf = /^out of \d+/.test(num('days')?.quip || '') ? num('days').quip : `out of ${counted}`;
-    cards.push({ id: 'days', label: 'Every single day', active, outOfDays: outOf, months: blocks, legend: legendOf(review.days).slice(0, 8) });
+  const awards = Array.isArray(review?.awards) ? review.awards : [];
+  const award = (/** @type {string} */ stamp) => awards.find((/** @type {any} */ a) => a?.stamp === stamp);
+  const clockFace = review?.clock;
+  if (Array.isArray(clockFace?.hours) && clockFace.hours.length === 24) {
+    const early = award('ALARM CLOCK'), fav = award('FAVOURITE DAY');
+    cards.push({
+      id: 'clock', label: 'Go-to time', hours: clockFace.hours.map(Number),
+      band: { label: String(clockFace.band?.label || ''), pct: Number(clockFace.band?.pct) || 0 },
+      earliest: early ? { value: String(early.value || ''), sub: clip(early.sub, 44) } : null,
+      favourite: fav ? { title: String(fav.title || ''), value: String(fav.value || '') } : null,
+    });
   }
   const races = review?.races;
   const tickets = pickTickets(races?.tickets || [], races?.parkrun ? 5 : 6);
@@ -174,7 +192,7 @@ export function yearDeckModel(review, opts = {}) {
     cards.push({
       id: 'races', label: 'Race day',
       count: num('races')?.display || String((races?.tickets || []).length), quip: num('races')?.quip || '',
-      tickets: tickets.map((t) => ({ title: String(t.title || ''), value: String(t.value || ''), unit: String(t.unit || ''), date: String(t.date || ''), pb: !!t.pb, stamp: String(t.stamp || ''), ink: inkOf(t.typeClass) })),
+      tickets: tickets.map((t) => ({ title: clip(t.title, 34), value: String(t.value || ''), unit: String(t.unit || ''), date: String(t.date || ''), pb: !!t.pb, stamp: String(t.stamp || ''), ink: inkOf(t.typeClass) })),
       more: Math.max(0, (races?.tickets || []).length - tickets.length),
       parkrun: races?.parkrun ? { count: Number(races.parkrun.count) || 0, best: String(races.parkrun.best || ''), courses: Number(races.parkrun.courses) || 0 } : null,
     });
@@ -188,10 +206,15 @@ export function yearDeckModel(review, opts = {}) {
       lines: pickProgressions(pbs.featured).map((f) => ({ name: String(f.name), metric: String(f.metric || ''), from: String(f.from), to: String(f.to), change: String(f.change || ''), d: String(f.d), w: Number(f.w), h: Number(f.h), dots: (f.dots || []).map((/** @type {any} */ p) => ({ x: Number(p.x), y: Number(p.y) })) })),
     });
   }
-  const awards = Array.isArray(review?.awards) ? review.awards : [];
+  const bars = review?.days ? legendOf(review.days).slice(0, 6) : [];
+  if (bars.length >= 2) cards.push({ id: 'mix', label: 'The mix', bars: bars.map((b) => ({ label: b.label, ink: b.ink, n: b.n })) });
   if (awards.length) {
     const ordered = [...AWARD_ORDER.map((s) => awards.find((a) => a.stamp === s)).filter(Boolean), ...awards.filter((a) => !AWARD_ORDER.includes(a.stamp))];
-    cards.push({ id: 'awards', label: 'The awards', awards: ordered.slice(0, 4).map((a) => ({ stamp: String(a.stamp || ''), title: String(a.title || ''), value: String(a.value || ''), sub: String(a.sub || '') })) });
+    cards.push({ id: 'awards', label: 'The awards', awards: ordered.slice(0, 4).map((a) => ({ stamp: String(a.stamp || ''), title: clip(a.title, 34), value: String(a.value || ''), sub: clip(a.sub, 44) })) });
+  }
+  const off = review?.offClock;
+  if (off && (off.numbers?.length || off.saw?.length)) {
+    cards.push({ id: 'offclock', label: 'Off the clock', numbers: off.numbers || [], saw: off.saw || [], notables: off.notables || [] });
   }
   cards.push({
     id: 'next', label: 'Next issue', nextYear: Number(review?.nextYear) || year + 1,

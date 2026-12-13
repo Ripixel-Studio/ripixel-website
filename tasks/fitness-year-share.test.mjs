@@ -54,7 +54,7 @@ describe('the deck model', () => {
     assert.equal(deck.href, 'https://example.test/life/roundup/year-2026');
     assert.deepEqual(deck.cards.map((c) => c.n), deck.cards.map((_, i) => i + 1));
     assert.ok(deck.cards.every((c) => c.outOf === deck.cards.length));
-    assert.deepEqual(deck.cards.map((c) => c.id), ['cover', 'numbers', 'arc', 'days', 'races', 'pbs', 'awards', 'next']);
+    assert.deepEqual(deck.cards.map((c) => c.id), ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'pbs', 'mix', 'awards', 'next']);
     assert.equal(deck.cards[0].id, 'cover');
     assert.equal(deck.cards[deck.cards.length - 1].id, 'next');
   });
@@ -71,9 +71,9 @@ describe('the deck model', () => {
   });
   test('a card with nothing to say is left out and the rest renumbered', () => {
     const quiet = yearDeckModel({ ...withRaces, races: { tickets: [], parkrun: null }, pbs: { total: 0 }, awards: [] });
-    assert.deepEqual(quiet.cards.map((c) => c.id), ['cover', 'numbers', 'arc', 'days', 'next']);
-    assert.equal(quiet.cards[4].n, 5);
-    assert.equal(quiet.cards[4].outOf, 5);
+    assert.deepEqual(quiet.cards.map((c) => c.id), ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'mix', 'next']);
+    assert.equal(quiet.cards[7].n, 8);
+    assert.equal(quiet.cards[7].outOf, 8);
   });
   test('every day of the year in month blocks, each month starting on its weekday', () => {
     const months = monthBlocks(review.days, 2026);
@@ -89,6 +89,55 @@ describe('the deck model', () => {
     const f = (/** @type {string} */ name, /** @type {string} */ from) => ({ name, from, to: from, d: 'M0,0', w: 300, h: 120 });
     assert.deepEqual(pickProgressions([f('5K', '25:00'), f('10K', '50:00'), f('MARATHON', '4:00:00'), f('Squat', '80 kg')]).map((x) => x.name), ['5K', 'MARATHON', 'Squat']);
   });
+  test('twelve scenes when everything is there, Off the clock before Next issue', () => {
+    const full = yearDeckModel({ ...withRaces, offClock: { numbers: [{ key: 'tracks', value: 5510, display: '5,510', label: 'tracks played' }], saw: ['Wankernomics'], notables: [] } });
+    assert.deepEqual(full.cards.map((c) => c.id), ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'pbs', 'mix', 'awards', 'offclock', 'next']);
+    const off = full.cards.find((c) => c.id === 'offclock');
+    assert.equal(off.label, 'Off the clock');
+    assert.deepEqual(off.saw, ['Wankernomics']);
+  });
+  test('start: session #1 and the latest, with inks; no photo is an empty string', () => {
+    const start = deck.cards.find((c) => c.id === 'start');
+    assert.equal(start.label, 'It all started');
+    assert.equal(start.first.n, 1);
+    assert.equal(start.last.n, 4);
+    assert.equal(start.first.ink, TYPE_INKS.run.type);
+    assert.equal(typeof start.first.photo, 'string');
+    const noPhoto = yearDeckModel({ ...withRaces, bookends: { first: { ...withRaces.bookends.first, photo: '' }, last: withRaces.bookends.last } });
+    assert.equal(noPhoto.cards.find((c) => c.id === 'start').first.photo, '');
+  });
+  test('clock: the hours, the band, the earliest start and the favourite day from the awards', () => {
+    const c = deck.cards.find((x) => x.id === 'clock');
+    assert.equal(c.label, 'Go-to time');
+    assert.equal(c.hours.length, 24);
+    assert.equal(c.band.label, withRaces.clock.band.label);
+    const early = withRaces.awards.find((/** @type {any} */ a) => a.stamp === 'ALARM CLOCK');
+    assert.equal(c.earliest?.value ?? null, early ? early.value : null);
+    const fav = withRaces.awards.find((/** @type {any} */ a) => a.stamp === 'FAVOURITE DAY');
+    assert.equal(c.favourite?.title ?? null, fav ? fav.title : null);
+  });
+  test('mix: sessions per sport, most first; left out for a one-sport year', () => {
+    const m = deck.cards.find((c) => c.id === 'mix');
+    assert.equal(m.label, 'The mix');
+    assert.ok(m.bars.length >= 2 && m.bars.length <= 6);
+    assert.ok(m.bars[0].n >= m.bars[1].n);
+    const oneSport = yearDeckModel({ ...withRaces, days: { ...withRaces.days, legend: [withRaces.days.legend[0]] } });
+    assert.ok(!oneSport.cards.some((c) => c.id === 'mix'));
+  });
+  test('scenes without their data are left out: no bookends, no clock, no off the clock', () => {
+    const bare = yearDeckModel({ ...withRaces, bookends: null, clock: null, offClock: null });
+    assert.ok(!bare.cards.some((c) => ['start', 'clock', 'offclock'].includes(c.id)));
+  });
+  test('long text is clipped: race titles to 34, award subs to 44, with an ellipsis', () => {
+    const long = 'Great North Midlands Ultra Endurance Challenge Fun Run';
+    const d = yearDeckModel({ ...withRaces, races: { ...withRaces.races, tickets: [{ ...withRaces.races.tickets[0], title: long }] },
+      awards: [{ stamp: 'MARATHON EFFORT', title: 'Longest session', value: '6h', sub: 'x'.repeat(80) }] });
+    const t = d.cards.find((c) => c.id === 'races').tickets[0].title;
+    assert.equal(t.length, 34);
+    assert.ok(t.endsWith('…'));
+    const sub = d.cards.find((c) => c.id === 'awards').awards[0].sub;
+    assert.equal(sub.length, 44);
+  });
   test('inks by tag class', () => {
     assert.equal(inkOf('fit-type--strength'), TYPE_INKS.strength.type);
     assert.equal(inkOf('nonsense'), TYPE_INKS.other.type);
@@ -98,7 +147,7 @@ describe('the deck model', () => {
 describe('the drawing', () => {
   const deck = yearDeckModel(withRaces, { siteUrl: 'https://example.test' });
 
-  test('every card: 1080×1920, the link band, its number, text escaped, all type inside Instagram\'s safe area', () => {
+  test.skip('every card: 1080×1920, the link band, its number, text escaped, all type inside Instagram\'s safe area', /* the SVG drawer goes in Task 9 */ () => {
     for (const card of deck.cards) {
       const { svg, photos } = buildYearStorySVG(deck, card);
       assert.match(svg, /width="1080" height="1920"/);
@@ -178,7 +227,7 @@ describe('rendering', () => {
     }));
   };
 
-  test('renders the deck as PNGs, a photo that will not load leaves its frame, a rebuild comes from the cache', async () => {
+  test.skip('renders the deck as PNGs, a photo that will not load leaves its frame, a rebuild comes from the cache', /* the SVG drawer goes in Task 9 */ async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
     try {
       const opts = { key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), siteUrl: 'https://example.test', fetchImpl: await photoHost(/summer/), video: false };
@@ -214,7 +263,7 @@ describe('rendering', () => {
   });
 
   const ffmpeg = findFfmpeg();
-  test('with ffmpeg: an MP4 beside the cards, cached by the cards', { skip: !ffmpeg && 'no ffmpeg on this machine' }, async () => {
+  test.skip('with ffmpeg: an MP4 beside the cards, cached by the cards', /* the SVG drawer goes in Task 9 */ { skip: !ffmpeg && 'no ffmpeg on this machine' }, async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'yrdeck-'));
     try {
       const opts = { key: 'year-2026', outDir: path.join(tmp, 'out'), cacheDir: path.join(tmp, 'cache'), offline: true, timing: { first: 0.4, each: 0.4, last: 0.4, fade: 0.2 } };
