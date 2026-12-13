@@ -81,3 +81,44 @@ test('the year review stylesheet nests nothing by accident', async () => {
   assert.equal(depth, 0, 'an unclosed {');
   assert.deepEqual(atDepth.filter((d) => d > 0), [], 'a media query inside another block');
 });
+
+describe('year in review: bookends, time of day, off the clock', () => {
+  const ctx = storyContext({ files, entries, roundupFiles: [year] });
+  const period = { listening: { totals: { tracks: 12 } } };
+  const r = buildYearReview(year, ctx, { period });
+  test('bookends: session #1 and the latest session, numbered', () => {
+    assert.equal(r.bookends?.first.n, 1);
+    assert.equal(r.bookends?.first.title, 'jan-run');
+    assert.equal(r.bookends?.first.date, '3 Jan');
+    assert.equal(r.bookends?.last.n, 4);
+    assert.equal(r.bookends?.last.title, 'summer');
+    assert.equal(r.bookends?.last.typeClass, 'fit-type--run');
+  });
+  test('bookends: no photo is an empty string', () => {
+    assert.equal(r.bookends?.first.photo, '');
+  });
+  test('bookends: a photo when the gallery is shown', () => {
+    const withPhoto = entries.map((e) => (e.slug === 'summer' ? { ...e, photoUrls: ['https://photos.test/s.jpg'] } : e));
+    const r2 = buildYearReview(year, storyContext({ files, entries: withPhoto, roundupFiles: [year], showPhotos: true }));
+    assert.equal(r2.bookends?.last.photo, 'https://photos.test/s.jpg');
+  });
+  test('clock: 24 hours in London time, summing to the sessions', () => {
+    assert.equal(r.clock?.hours.length, 24);
+    assert.equal(r.clock?.hours.reduce((a, b) => a + b, 0), 4);
+    assert.equal(r.clock?.hours[19], 1); // 18:00Z in July is 19:00 BST
+    assert.equal(r.clock?.hours[9], 3);
+  });
+  test('clock: the busiest band, as a whole percentage', () => {
+    assert.deepEqual(r.clock?.band, { key: 'morning', label: 'Mornings', pct: 75 });
+  });
+  test('off the clock: from the period passed in, else null', () => {
+    assert.equal(r.offClock?.numbers[0].key, 'tracks');
+    assert.equal(buildYearReview(year, ctx).offClock, null);
+  });
+  test('a year with no sessions has no bookends and no clock', () => {
+    const empty = { key: 'year-2024', roundup: { ...year.roundup, periodStart: '2024-01-01T00:00:00Z', periodEnd: '2025-01-01T00:00:00Z' } };
+    const r3 = buildYearReview(empty, ctx);
+    assert.equal(r3.bookends, null);
+    assert.equal(r3.clock, null);
+  });
+});

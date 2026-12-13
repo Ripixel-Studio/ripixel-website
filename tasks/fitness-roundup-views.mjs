@@ -680,7 +680,7 @@ export function buildRoundupView(file, ctx) {
     indexUrl: ROUNDUPS_INDEX_URL,
     periodStart: r.periodStart || '', sessionCount: num(r.totalActivities),
     story: ctx.story ? buildStory(file, type, ctx.story) : null,
-    review: ctx.story && type === 'year' ? buildYearReview(file, ctx.story, { upcoming: ctx.upcoming || [] }) : null,
+    review: ctx.story && type === 'year' ? buildYearReview(file, ctx.story, { upcoming: ctx.upcoming || [], period: ctx.lifePeriods?.[key] }) : null,
   };
 }
 
