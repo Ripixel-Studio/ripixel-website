@@ -113,6 +113,8 @@ describe('year in review: bookends, time of day, off the clock', () => {
   });
   test('off the clock: from the period passed in, else null', () => {
     assert.equal(r.offClock?.numbers[0].key, 'tracks');
+    assert.equal(r.offParts?.listening?.numbers[0].key, 'tracks');
+    assert.equal(buildYearReview(year, ctx).offParts, null);
     assert.equal(buildYearReview(year, ctx).offClock, null);
   });
   test('a year with no sessions has no bookends and no clock', () => {

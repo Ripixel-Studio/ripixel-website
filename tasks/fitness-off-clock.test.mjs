@@ -2,7 +2,7 @@
 // Run with `npm test`. Off the clock: the year's non-fitness side, from the box's period sidecar.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { offTheClock } from './fitness-off-clock.mjs';
+import { offTheClock, offTheClockParts } from './fitness-off-clock.mjs';
 
 const period = {
   watching: { totals: { films: 13, cinema: 6, episodes: 157 } },
@@ -42,5 +42,54 @@ describe('off the clock', () => {
   });
   test('no numbers and no live notables: null', () => {
     assert.equal(offTheClock({ watching: { totals: { films: 0 } }, live: { notable: [] } }), null);
+  });
+});
+
+describe('off the clock, in four parts (the page)', () => {
+  const N = (/** @type {string} */ kind, /** @type {string} */ title, /** @type {string} */ month, /** @type {any} */ extra = {}) => ({ key: title, kind, title, month, reason: 'sustained', ...extra });
+  const full = {
+    watching: {
+      totals: { films: 14, cinema: 6, episodes: 162, hours: 140.0, hoursEstimated: true, youtubeHours: 255.5 },
+      notable: [
+        N('series', 'Late Show', '2026-12', { poster: 'https://img.test/late.jpg', reason: '3 of 6 episodes into season 2' }),
+        N('creator', 'Small Channel', '2026-12', { reason: 'on 4 days across 2 months' }),
+        N('creator', 'Big Channel', '2026-11', { reason: 'on 30 days across 9 months' }),
+        N('film', 'Early Film', '2026-01', { poster: 'https://img.test/early.jpg', year: 2006, reason: 'streamed on Netflix' }),
+        N('film', 'No Poster', '2026-05'),
+      ],
+    },
+    listening: { totals: { tracks: 5514, podcastEpisodes: 304 }, notable: [N('podcast', 'A Pod', '2026-12'), N('artist', 'Band One', '2026-11'), N('artist', 'Band Two', '2026-03')] },
+    reading: { totals: { books: 15, pages: 0 }, notable: [N('audiobook', 'A Very Long Audiobook Title That Goes On And On Forever', '2026-12', { by: 'An Author', year: 2021 })] },
+    live: { notable: [N('gig', 'Show B', '2026-12'), N('gig', 'Show A', '2026-02')] },
+  };
+
+  test('watching: its numbers, posters in the order of the year (only those with a poster), channels by days watched', () => {
+    const p = offTheClockParts(full);
+    assert.deepEqual(p.watching.numbers.map((x) => [x.key, x.display]), [['films', '14'], ['cinema', '6'], ['episodes', '162'], ['tv', '140'], ['youtube', '256']]);
+    assert.equal(p.watching.numbers.find((x) => x.key === 'tv').unit, 'h');
+    assert.deepEqual(p.watching.posters.map((x) => x.title), ['Early Film', 'Late Show']);
+    assert.equal(p.watching.posters[0].month, 'Jan');
+    assert.equal(p.watching.posters[1].reason, '3 of 6 episodes into season 2');
+    assert.deepEqual(p.watching.channels.map((x) => [x.title, x.days]), [['Big Channel', 30], ['Small Channel', 4]]);
+  });
+  test('listening, reading and live: numbers, artists and podcasts, books with authors (clipped), shows in date order', () => {
+    const p = offTheClockParts(full);
+    assert.deepEqual(p.listening.numbers.map((x) => x.display), ['5,514', '304']);
+    assert.deepEqual(p.listening.artists.map((x) => x.title), ['Band Two', 'Band One']);
+    assert.deepEqual(p.listening.podcasts.map((x) => x.title), ['A Pod']);
+    assert.equal(p.reading.numbers[0].display, '15');
+    assert.equal(p.reading.books[0].by, 'An Author');
+    assert.ok(p.reading.books[0].title.length <= 44 && p.reading.books[0].title.endsWith('…'));
+    assert.deepEqual(p.live.shows.map((x) => [x.title, x.month]), [['Show A', 'Feb'], ['Show B', 'Dec']]);
+    assert.equal(p.live.numbers.length, 0, 'gigs have no total: never a count');
+  });
+  test('a part with nothing is null; no sidecar is null', () => {
+    const p = offTheClockParts({ listening: { totals: { tracks: 10 } } });
+    assert.equal(p.watching, null);
+    assert.equal(p.reading, null);
+    assert.equal(p.live, null);
+    assert.equal(p.listening.artists.length, 0);
+    assert.equal(offTheClockParts(null), null);
+    assert.equal(offTheClockParts({}), null);
   });
 });

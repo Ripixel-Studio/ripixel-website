@@ -26,7 +26,7 @@ import { buildRacePbs } from './fitness-race-pbs.mjs';
 import { ymd } from './life-clock.mjs';
 import { buildRaceYear } from './fitness-year-races.mjs';
 import { awardIcon } from './fitness-year-icons.mjs';
-import { offTheClock } from './fitness-off-clock.mjs';
+import { offTheClock, offTheClockParts } from './fitness-off-clock.mjs';
 
 const DAY = 86400000;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -372,7 +372,7 @@ export function buildYearReview(file, ctx, opts = {}) {
   const clockFace = inYear.length ? { hours: byHour, band: { key: topBand.key, label: topBand.label, pct: Math.round((inBand(topBand) / inYear.length) * 100) } } : null;
 
   return {
-    bookends, clock: clockFace, offClock: offTheClock(opts.period),
+    bookends, clock: clockFace, offClock: offTheClock(opts.period), offParts: offTheClockParts(opts.period),
     year, nextYear: year + 1, cover, numbers, arc, days: { cols: dayCols, active: activeDays, legend: legendOf(inYear) },
     stars, hasStars: stars.length > 0, film: { reels, count: frames.length, from: frames[0]?.date || '' }, hasFilm: frames.length >= 6,
     months, races: { tickets: raceTickets, parkrun: parkrunStrip, count: races.length, slower, tour: raceYear.tour }, series: raceYear.series, hasSeries: raceYear.hasSeries,
