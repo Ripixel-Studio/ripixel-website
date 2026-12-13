@@ -15,5 +15,5 @@ export const SECTION_CARD_IDS = new Set(['fitness', 'body', 'games', 'code', 'wa
 /** @param {string} id */
 export const sectionCard = (id) => `${SITE}/card_${SECTION_CARD_IDS.has(id) ? id : 'life'}.png`;
 
-/** /life/fitness, the sessions and roundup lists, and the fallback for activity, race-weekend and roundup pages without a share card. */
+/** /life/fitness, the sessions and roundup lists, and the fallback for activity, race-weekend and roundup pages without an OG card. */
 export const FITNESS_CARD = sectionCard('fitness');

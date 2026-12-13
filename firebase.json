@@ -153,15 +153,6 @@
           ]
         },
         {
-          "source": "/life/share/**",
-          "headers": [
-            {
-              "key": "Access-Control-Allow-Origin",
-              "value": "*"
-            }
-          ]
-        },
-        {
           "source": "/life/studio-data/**",
           "headers": [
             {

@@ -1,10 +1,9 @@
 // @ts-check
 /**
- * Share cards (F5.4): the drawing. Every /life activity, race weekend and roundup gets
- * cards in three shapes — Story 1080×1920, Square 1080×1080, Landscape 1200×630 (the
- * landscape card is also the page's og:image) — drawn here as SVG and rasterised by
- * tasks/fitness-og-images.mjs, which decides what goes on each card
- * (tasks/fitness-share-models.mjs) and which backgrounds each card gets.
+ * The OG card: the 1200×630 landscape image every /life activity, race weekend and
+ * roundup page carries as its og:image, drawn here as SVG and rasterised by
+ * tasks/fitness-og-images.mjs, which builds the model (tasks/fitness-og-models.mjs) and
+ * picks the background.
  *
  * Two looks, one layout:
  *   photo  his photo full bleed (composited underneath by the task), an ink scrim that
@@ -15,9 +14,12 @@
  * Anton numbers and JetBrains Mono labels (the fonts generate-og-images.mjs unpacks).
  *
  * Layout: each template stacks blocks from the bottom of the card upward, so the photo
- * shows above the numbers; Story keeps its type out of Instagram's top and bottom
- * bands. Text widths are estimated from the fonts' advances (Anton ≈ 0.47 em per
- * character, JetBrains Mono 0.6 em) and fitted, never left to overflow.
+ * shows above the numbers. Text widths are estimated from the fonts' advances (Anton ≈
+ * 0.47 em per character, JetBrains Mono 0.6 em) and fitted, never left to overflow.
+ *
+ * The output must stay byte-stable: the rendered PNG/JPEG is cached in .cache/og keyed by
+ * a hash of this SVG, so any change here re-renders (and re-uploads) every OG image.
+ * The year in review's story cards (scripts/year-story-cards.mjs) borrow the text helpers.
  */
 import { xmlEsc } from './generate-og-images.mjs';
 
@@ -28,19 +30,10 @@ const DISPLAY = "Anton, 'Impact', 'Liberation Sans Narrow', sans-serif";
 const ANTON_EM = 0.47;
 const MONO_EM = 0.6;
 
-/**
- * @typedef {'story'|'square'|'landscape'} Shape
- * @typedef {'photo'|'ink'|'overlay-light'|'overlay-dark'} Mode
- */
+/** @typedef {'photo'|'ink'} Mode */
 
-/** Card sizes, margins and the band the content stacks into. */
-export const SHAPES = /** @type {Record<Shape, { w: number, h: number, m: number, headY: number, top: number, bottom: number, footY: number, label: string }>} */ ({
-  // Instagram covers ~220 px top and ~250 px bottom of a story with its own UI.
-  story: { w: 1080, h: 1920, m: 80, headY: 236, top: 330, bottom: 1664, footY: 1730, label: 'Story' },
-  square: { w: 1080, h: 1080, m: 64, headY: 104, top: 170, bottom: 972, footY: 1022, label: 'Square' },
-  landscape: { w: 1200, h: 630, m: 56, headY: 84, top: 128, bottom: 548, footY: 590, label: 'Landscape' },
-});
-export const SHAPE_ORDER = /** @type {Shape[]} */ (['story', 'square', 'landscape']);
+/** The card's size, margin and the band the content stacks into. */
+export const OG = { w: 1200, h: 630, m: 56, headY: 84, top: 128, bottom: 548, footY: 590 };
 
 // ---------------------------------------------------------------------------
 // Colour
@@ -60,11 +53,9 @@ export function lighten(hex, t) {
  * @typedef {{ mode: Mode, bg: string, fg: string, soft: number, accent: string, fill: string, onFill: string,
  *   run: string, station: string, track: string, trackOp: number, gain: string, loss: string, dot: string, dotOp: number,
  *   shade: string }} Theme
- *   `shade` is the colour that sits behind the type where there is no ground of its own:
- *   ink on the photo cards, the halo colour on an overlay.
+ *   `shade` is the colour that sits behind the type where there is no ground of its own
+ *   (ink, on the photo cards).
  */
-
-export const OVERLAY_WHITE = '#FFFFFF';
 
 /**
  * Colours for one card. Photo: paper type on the scrim, the family ink lightened for
@@ -79,24 +70,6 @@ export function cardTheme(mode, ink) {
     return {
       mode, bg: INK, fg: PAPER, soft: 0.74, accent: lighten(ink.type, 0.3), fill: ink.type, onFill: ink.on === '#FFFFFF' ? PAPER : ink.on,
       run: ink.type, station: PAPER, track: PAPER, trackOp: 0.16, gain: '#7BE3AE', loss: '#FF9A8F', dot: PAPER, dotOp: 0.09, shade: INK,
-    };
-  }
-  // Overlays (transparent PNGs to lay over his own photos, Strava/ROXFIT style): no ground
-  // at all. Light = white type with an ink shadow, for most photos; dark = ink type with a
-  // white halo, for bright ones (snow, a white wall). The family ink stays the accent.
-  // A roundup's "ink" is paper (ROUNDUP_INK): on an overlay its accent stands in.
-  const hue = ink.accent || ink.type;
-  const onHue = ink.accent || ink.on === '#FFFFFF' ? OVERLAY_WHITE : ink.on;
-  if (mode === 'overlay-light') {
-    return {
-      mode, bg: INK, fg: OVERLAY_WHITE, soft: 0.86, accent: lighten(hue, 0.35), fill: hue, onFill: onHue,
-      run: lighten(hue, 0.15), station: OVERLAY_WHITE, track: OVERLAY_WHITE, trackOp: 0.24, gain: '#7BE3AE', loss: '#FF9A8F', dot: OVERLAY_WHITE, dotOp: 0, shade: INK,
-    };
-  }
-  if (mode === 'overlay-dark') {
-    return {
-      mode, bg: OVERLAY_WHITE, fg: INK, soft: 0.8, accent: ink.accent || ink.text || ink.type, fill: hue, onFill: onHue,
-      run: hue, station: INK, track: INK, trackOp: 0.2, gain: '#0B7A45', loss: '#B42318', dot: INK, dotOp: 0, shade: OVERLAY_WHITE,
     };
   }
   const fg = ink.on === '#FFFFFF' ? PAPER : INK;
@@ -144,13 +117,6 @@ export function clipMono(s, maxW, size, ls = 0) {
 export function fitAnton(s, maxW, max, min) {
   let size = max;
   while (size > min && antonW(s, size) > maxW) size -= 2;
-  return size;
-}
-
-/** The largest mono size ≤ max that fits `maxW` on one line (never below min). */
-function fitMono(s, maxW, max, min, ls = 0) {
-  let size = max;
-  while (size > min && monoW(s, size, ls) > maxW) size -= 1;
   return size;
 }
 
@@ -297,12 +263,6 @@ function stamp(th, text, x, y, size, o = {}) {
 // ---------------------------------------------------------------------------
 // Charts
 
-/** Hyrox station names that fit a row label. */
-const ROW_LABEL = /** @type {Record<string, string>} */ ({
-  skierg: 'SKIERG', sled_push: 'SLED PUSH', sled_pull: 'SLED PULL', burpee_broad_jump: 'BURPEES', rowing: 'ROW',
-  farmers_carry: 'FARMERS', sandbag_lunges: 'LUNGES', wall_balls: 'WALL BALLS',
-});
-
 /** Short Hyrox segment names for the column chart. */
 const SHORT = /** @type {Record<string, string>} */ ({
   skierg: 'SKI', sled_push: 'PUSH', sled_pull: 'PULL', burpee_broad_jump: 'BBJ', rowing: 'ROW',
@@ -316,48 +276,7 @@ export function shortSegment(r) {
 }
 
 /**
- * Hyrox splits as rows (Story): label, bar, time, avg HR, delta vs PB.
- * @param {Theme} th @param {any[]} rows  model.rows @param {number} x @param {number} w @param {number} rowH
- */
-function hyroxRows(th, rows, x, w, rowH) {
-  const max = Math.max(1, ...rows.map((r) => r.seconds));
-  const size = Math.round(rowH * 0.5);
-  const labelW = monoW('WALL BALLS', size) + 18;
-  const hasHr = rows.some((r) => r.avgHr);
-  const hasDelta = rows.some((r) => r.delta);
-  const timeW = monoW('10:00', size) + 16;
-  const hrW = hasHr ? monoW('188♡', size * 0.86) + 18 : 0;
-  const deltaW = hasDelta ? monoW('+0:00', size * 0.86) + 8 : 0;
-  const barX = x + labelW;
-  const barW = w - labelW - timeW - hrW - deltaW;
-  return {
-    h: rowH * rows.length,
-    draw: (y) => rows.map((r, i) => {
-      const cy = y + i * rowH;
-      const bw = Math.max(6, (r.seconds / max) * barW);
-      const bh = Math.round(rowH * 0.62);
-      const by = cy + (rowH - bh) / 2;
-      const col = r.isRun ? th.run : th.station;
-      const op = r.isRun ? 1 : th.mode !== 'ink' ? 0.88 : 0.5;
-      const label = r.isRun ? r.label.toUpperCase() : clipMono(ROW_LABEL[r.key] || String(r.label).toUpperCase(), labelW - 14, size);
-      let out = T(x, cy + rowH / 2 + size * 0.36, label, { size, fill: th.fg, op: r.isRun ? th.soft : 1, bold: !r.isRun });
-      out += `<rect x="${r1(barX)}" y="${r1(by)}" width="${r1(barW)}" height="${bh}" fill="${th.track}" fill-opacity="${th.trackOp}"/>`;
-      out += `<rect x="${r1(barX)}" y="${r1(by)}" width="${r1(bw)}" height="${bh}" fill="${col}" fill-opacity="${op}"/>`;
-      if (r.isPB) out += T(barX + bw - 10, by + bh / 2 + size * 0.3, 'PB', { size: size * 0.8, fill: th.mode !== 'ink' ? (r.isRun ? th.onFill : th.shade) : th.bg, bold: true, anchor: 'end' });
-      const tx = barX + barW + timeW;
-      out += T(tx, cy + rowH / 2 + size * 0.36, r.duration, { size, fill: th.fg, bold: true, anchor: 'end' });
-      if (hasHr && r.avgHr) out += T(tx + hrW, cy + rowH / 2 + size * 0.32, `${r.avgHr}♡`, { size: size * 0.86, fill: th.fg, op: th.soft, anchor: 'end' });
-      if (hasDelta && r.delta) {
-        const tone = r.deltaTone === 'gain' ? th.gain : r.deltaTone === 'loss' ? th.loss : th.fg;
-        out += T(x + w, cy + rowH / 2 + size * 0.32, r.delta, { size: size * 0.86, fill: tone, bold: true, anchor: 'end' });
-      }
-      return out;
-    }).join(''),
-  };
-}
-
-/**
- * Hyrox splits as interleaved columns (Square, Landscape): runs in the family ink,
+ * Hyrox splits as interleaved columns: runs in the family ink,
  * stations in the foreground, avg HR as a line of dots over them with its range.
  * @param {Theme} th @param {any[]} rows @param {number} x @param {number} w @param {number} h
  */
@@ -412,8 +331,7 @@ function hyroxCols(th, rows, x, w, h) {
 function splitCols(th, splits, x, w, h) {
   const n = splits.length;
   const slot = w / n;
-  // An overlay floats on a photo: a short run's few columns stay bars, not blocks.
-  const bw = Math.max(3, th.mode.startsWith('overlay') ? Math.min(slot * 0.72, 110) : slot * 0.72);
+  const bw = Math.max(3, slot * 0.72);
   const fastest = Math.min(...splits.map((s) => s.seconds));
   const slowest = Math.max(...splits.map((s) => s.seconds));
   const labelSize = Math.max(12, Math.min(20, Math.floor((slot - 4) / (MONO_EM * 4.4))));
@@ -465,89 +383,6 @@ export function routeSvg(th, points, x, y, w, h, stroke = 8) {
 }
 
 /**
- * A line chart of one series (HR) fitted into a band, with its min → max.
- * @param {Theme} th @param {number[]} values @param {number} x @param {number} w @param {number} h @param {string} label
- */
-function sparkBlock(th, values, x, w, h, label) {
-  const v = values.filter((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
-  if (v.length < 4) return gap(0);
-  const step = Math.max(1, Math.floor(v.length / 120));
-  const pts = v.filter((_, i) => i % step === 0);
-  const min = Math.min(...pts), max = Math.max(...pts);
-  const labelSize = Math.max(14, Math.round(h * 0.13));
-  const chartH = h - labelSize * 1.8;
-  return {
-    h,
-    draw: (y) => {
-      const xy = pts.map((n, i) => [r1(x + (i / (pts.length - 1)) * w), r1(y + labelSize * 1.8 + (1 - (n - min) / (max - min || 1)) * chartH)]);
-      const d = xy.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ');
-      return T(x, y + labelSize, label, { size: labelSize, fill: th.fg, op: th.soft, bold: true, ls: 2 })
-        + T(x + w, y + labelSize, `${Math.round(min)} → ${Math.round(max)}`, { size: labelSize, fill: th.accent, bold: true, anchor: 'end' })
-        + `<path d="${d} L${x + w},${y + h} L${x},${y + h} Z" fill="${th.mode !== 'ink' ? th.fill : th.fg}" fill-opacity="${th.mode !== 'ink' ? 0.35 : 0.18}"/>`
-        + `<path d="${d}" fill="none" stroke="${th.mode !== 'ink' ? th.accent : th.fg}" stroke-width="4" stroke-linejoin="round"/>`;
-    },
-  };
-}
-
-/**
- * Sport donut: one arc per family in its ink, the session count in the middle.
- * @param {Theme} th @param {{ label: string, count: number, ink: string }[]} slices @param {number} cx @param {number} cy @param {number} r @param {number} total
- */
-function donut(th, slices, cx, cy, r, total) {
-  const sw = r * 0.34;
-  const sum = slices.reduce((s, x) => s + x.count, 0) || 1;
-  let a = -Math.PI / 2;
-  let out = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${th.track}" stroke-opacity="${th.trackOp}" stroke-width="${sw}"/>`;
-  for (const s of slices) {
-    const da = (s.count / sum) * Math.PI * 2;
-    if (da >= Math.PI * 2 - 1e-6) {
-      out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.ink}" stroke-width="${sw}"/>`;
-    } else {
-      const x1 = cx + r * Math.cos(a), y1 = cy + r * Math.sin(a);
-      const x2 = cx + r * Math.cos(a + da), y2 = cy + r * Math.sin(a + da);
-      out += `<path d="M${r1(x1)},${r1(y1)} A${r},${r} 0 ${da > Math.PI ? 1 : 0} 1 ${r1(x2)},${r1(y2)}" fill="none" stroke="${s.ink}" stroke-width="${sw}"/>`;
-    }
-    // A thin gap in the ground colour between slices.
-    out += `<line x1="${r1(cx + (r - sw / 2) * Math.cos(a))}" y1="${r1(cy + (r - sw / 2) * Math.sin(a))}" x2="${r1(cx + (r + sw / 2) * Math.cos(a))}" y2="${r1(cy + (r + sw / 2) * Math.sin(a))}" stroke="${th.mode !== 'ink' ? th.shade : th.bg}" stroke-width="4"/>`;
-    a += da;
-  }
-  const n = String(total);
-  out += T(cx, cy + r * 0.2, n, { size: fitAnton(n, r * 1.1, r * 0.62, 20), fill: th.fg, disp: true, anchor: 'middle' });
-  out += T(cx, cy + r * 0.42, 'SESSIONS', { size: Math.max(12, r * 0.13), fill: th.fg, op: th.soft, bold: true, anchor: 'middle', ls: 2 });
-  return out;
-}
-
-/**
- * Donut + legend side by side.
- * @param {Theme} th @param {any} model @param {number} x @param {number} w @param {number} h @param {number} maxRows
- */
-function donutBlock(th, model, x, w, h, maxRows) {
-  const slices = model.sports || [];
-  if (!slices.length) return gap(0);
-  const r = Math.min(h / 2 - 10, w * 0.2);
-  const legendX = x + r * 2 + 60;
-  const legendW = x + w - legendX;
-  const rows = slices.slice(0, maxRows);
-  const rowH = Math.min(56, (h - 10) / rows.length);
-  const longest = rows.reduce((a, s) => (s.label.length > a.length ? s.label : a), '').toUpperCase();
-  const size = Math.max(12, Math.min(Math.round(rowH * 0.48), fitMono(longest, legendW - rowH * 2.6, 40, 10, 1)));
-  return {
-    h,
-    draw: (y) => {
-      let out = donut(th, slices, x + r + 10, y + h / 2, r, model.sessions);
-      const top = y + (h - rowH * rows.length) / 2;
-      rows.forEach((s, i) => {
-        const cy = top + i * rowH + rowH / 2;
-        out += `<rect x="${legendX}" y="${r1(cy - size * 0.55)}" width="${size * 1.1}" height="${size * 1.1}" fill="${s.ink}" stroke="${th.fg}" stroke-width="2"/>`;
-        out += T(legendX + size * 1.8, cy + size * 0.36, clipMono(s.label.toUpperCase(), legendW - size * 5, size, 1), { size, fill: th.fg, bold: true, ls: 1 });
-        out += T(x + w, cy + size * 0.36, String(s.count), { size: size * 1.3, fill: th.fg, disp: true, anchor: 'end' });
-      });
-      return out;
-    },
-  };
-}
-
-/**
  * Calendar heatmap: a week as seven bars, a month or year as a Monday-first grid; effort
  * 0–4 as the ink's opacity.
  * @param {Theme} th @param {{ type: string, days: { level: number, dow: number, label?: string, month?: number }[] }} cal
@@ -595,37 +430,6 @@ function heatmap(th, cal, x, w, h) {
 }
 
 /**
- * Personal records as a wall of boxes: name, metric, value, delta.
- * @param {Theme} th @param {{ name: string, metric: string, value: string, unit: string, delta: string }[]} prs
- * @param {number} x @param {number} w @param {{ cols: number, rows: number, size: number }} o
- */
-function prWall(th, prs, x, w, o) {
-  const list = (prs || []).slice(0, o.cols * o.rows);
-  if (!list.length) return gap(0);
-  const rows = Math.ceil(list.length / o.cols);
-  const g = 14;
-  const cw = (w - g * (o.cols - 1)) / o.cols;
-  const ch = Math.round(o.size * 4.3);
-  return {
-    h: rows * ch + (rows - 1) * g,
-    draw: (y) => list.map((p, i) => {
-      const cx = x + (i % o.cols) * (cw + g);
-      const cy = y + Math.floor(i / o.cols) * (ch + g);
-      const pad = o.size * 0.6;
-      const vs = fitAnton(p.value, cw * 0.5, o.size * 1.6, o.size * 0.8);
-      let out = `<rect x="${r1(cx + 1.5)}" y="${r1(cy + 1.5)}" width="${r1(cw - 3)}" height="${ch - 3}" fill="${th.mode !== 'ink' ? th.shade : th.fg}" fill-opacity="${th.mode !== 'ink' ? 0.35 : 0.08}" stroke="${th.accent}" stroke-width="3"/>`;
-      out += T(cx + pad, cy + pad + o.size * 0.8, clipMono(p.name.toUpperCase(), cw - pad * 2, o.size * 0.8, 1), { size: o.size * 0.8, fill: th.fg, bold: true, ls: 1 });
-      out += T(cx + pad, cy + pad + o.size * 1.75, clipMono(p.metric.toUpperCase(), cw - pad * 2, o.size * 0.62, 1), { size: o.size * 0.62, fill: th.fg, op: th.soft, bold: true, ls: 1 });
-      const vx = cx + cw - pad - (p.unit ? monoW(p.unit, o.size * 0.6) + 6 : 0);
-      out += T(vx, cy + ch - pad, p.value, { size: vs, fill: th.fg, disp: true, anchor: 'end' });
-      if (p.unit) out += T(cx + cw - pad, cy + ch - pad, p.unit, { size: o.size * 0.6, fill: th.accent, bold: true, anchor: 'end' });
-      if (p.delta) out += T(cx + pad, cy + ch - pad, p.delta, { size: o.size * 0.7, fill: th.gain, bold: true });
-      return out;
-    }).join(''),
-  };
-}
-
-/**
  * Lines of "name ......... value" (top sets, the event's races).
  * @param {Theme} th @param {{ name: string, value: string, tag?: string }[]} items @param {number} x @param {number} w @param {number} rowH
  */
@@ -663,38 +467,18 @@ function badgeBlock(th, badge, x, size, maxW) {
   return { h: s.h + 14, draw: (y) => stamp(th, badge.text, x, y, size, { solid: badge.kind === 'pb' || badge.kind === 'first', tone: badge.kind === 'gap' ? badge.tone : '', maxW }).svg };
 }
 
-/** Delta chips "SESSIONS +14%" in a row. @param {Theme} th @param {{ label: string, value: string, dir: string }[]} deltas @param {string} vs @param {number} x @param {number} w @param {number} size */
-function deltaRow(th, deltas, vs, x, w, size) {
-  if (!deltas?.length) return gap(0);
-  return {
-    h: Math.round(size * 4.4),
-    draw: (y) => {
-      let out = T(x, y + size, `VS ${String(vs).toUpperCase()}`, { size, fill: th.fg, op: th.soft, bold: true, ls: 2 });
-      let cx = x;
-      for (const d of deltas) {
-        const text = `${d.label} ${d.value}`;
-        const s = stamp(th, text, cx, y + size * 1.7, size, { tone: d.dir === 'up' ? 'gain' : d.dir === 'down' ? 'loss' : '' });
-        if (cx + s.w > x + w) break;
-        out += s.svg;
-        cx += s.w + 12;
-      }
-      return out;
-    },
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Frame
 
 /**
- * Ground, scrim and the zine frame for one card.
- * @param {Shape} shape @param {Theme} th @param {{ pill: string, right: string, scrimFrom: number }} o
+ * Ground, scrim and the zine frame.
+ * @param {Theme} th @param {{ pill: string, right: string, scrimFrom: number }} o
  */
-function frame(shape, th, o) {
-  const S = SHAPES[shape];
+function frame(th, o) {
+  const S = OG;
   const { w, h, m } = S;
   const k = w / 1200;
-  const pillSize = Math.round(shape === 'landscape' ? 15 : 24);
+  const pillSize = 15;
   const ground = th.mode === 'photo'
     ? `<defs>
     <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="${h}" gradientUnits="userSpaceOnUse">
@@ -704,11 +488,11 @@ function frame(shape, th, o) {
       <stop offset="${Math.max(r1((S.headY + 62) / h * 100) / 100, r1((o.scrimFrom + h * 0.02) / h * 100) / 100)}" stop-color="${INK}" stop-opacity="0.82"/>
       <stop offset="1" stop-color="${INK}" stop-opacity="0.92"/>
     </linearGradient>
-    ${shape === 'landscape' ? `<linearGradient id="side" x1="0" y1="0" x2="${w}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${INK}" stop-opacity="0.7"/><stop offset="0.6" stop-color="${INK}" stop-opacity="0.35"/><stop offset="1" stop-color="${INK}" stop-opacity="0"/></linearGradient>` : ''}
+    <linearGradient id="side" x1="0" y1="0" x2="${w}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${INK}" stop-opacity="0.7"/><stop offset="0.6" stop-color="${INK}" stop-opacity="0.35"/><stop offset="1" stop-color="${INK}" stop-opacity="0"/></linearGradient>
     <pattern id="dots" width="${Math.round(9 * k * 1.2)}" height="${Math.round(9 * k * 1.2)}" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.4" fill="${th.dot}" fill-opacity="${th.dotOp}"/></pattern>
   </defs>
   <rect width="${w}" height="${h}" fill="url(#scrim)"/>
-  ${shape === 'landscape' ? `<rect width="${w}" height="${h}" fill="url(#side)"/>` : ''}
+  <rect width="${w}" height="${h}" fill="url(#side)"/>
   <rect width="${w}" height="${h}" fill="url(#dots)"/>`
     : `<defs>
     <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.6" fill="${th.dot}" fill-opacity="${th.dotOp}"/></pattern>
@@ -719,14 +503,14 @@ function frame(shape, th, o) {
   <rect width="${w}" height="${h}" fill="url(#dots)"/>
   <rect width="${w}" height="${h}" fill="url(#wash1)"/>
   <rect width="${w}" height="${h}" fill="url(#wash2)"/>`;
-  const b1 = Math.round(14 * k * (shape === 'landscape' ? 1 : 1.6));
-  const b2 = b1 + Math.round(6 * (shape === 'landscape' ? 1 : 1.4));
-  const reg = Math.round((shape === 'landscape' ? 13 : 20));
+  const b1 = Math.round(14 * k);
+  const b2 = b1 + 6;
+  const reg = 13;
   const regX = b2 + reg + 14;
   const pill = stamp(th, o.pill, m, S.headY - pillSize * 1.45, pillSize, { solid: true });
-  const byline = shape === 'landscape' ? 26 : 40;
-  const right = o.right ? T(w - m, S.headY + (shape === 'landscape' ? 34 : 52), clipMono(o.right.toUpperCase(), w - m * 2, pillSize * 0.85, 2), { size: pillSize * 0.85, fill: th.fg, op: th.soft, bold: true, anchor: 'end', ls: 2 }) : '';
-  const foot = shape === 'landscape' ? 16 : 24;
+  const byline = 26;
+  const right = o.right ? T(w - m, S.headY + 34, clipMono(o.right.toUpperCase(), w - m * 2, pillSize * 0.85, 2), { size: pillSize * 0.85, fill: th.fg, op: th.soft, bold: true, anchor: 'end', ls: 2 }) : '';
+  const foot = 16;
   return {
     under: `${ground}
   <rect x="${b1}" y="${b1}" width="${w - b1 * 2}" height="${h - b1 * 2}" fill="none" stroke="${th.fg}" stroke-width="3"/>
@@ -745,9 +529,9 @@ function frame(shape, th, o) {
   };
 }
 
-/** @param {Shape} shape @param {string} body */
-function svgDoc(shape, body) {
-  const { w, h } = SHAPES[shape];
+/** @param {string} body */
+function svgDoc(body) {
+  const { w, h } = OG;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">\n${body}\n</svg>`;
 }
 
@@ -821,45 +605,11 @@ function raceLines(model) {
   return lines;
 }
 
-/** Hyrox / hybrid race. @param {any} model @param {Shape} shape @param {Theme} th */
-function drawRace(model, shape, th) {
-  const S = SHAPES[shape];
-  const x = S.m, w = S.w - S.m * 2;
+/** Hyrox / hybrid race: numbers left, the columns right. @param {any} model @param {Theme} th */
+function drawRace(model, th) {
+  const S = OG;
+  const x = S.m;
   const rows = model.rows || [];
-  const sumStats = [
-    { value: model.runs, label: 'running' },
-    { value: model.stations, label: 'stations' },
-    { value: model.roxzone, label: 'roxzone' },
-    model.avgHr ? { value: String(model.avgHr), unit: 'bpm', label: 'avg hr' } : null,
-  ].filter((s) => s && s.value);
-  if (shape === 'story') {
-    const st = stack([
-      kicker(th, model.kicker, x, w, 26),
-      title(th, model.title, x, w, { max: 140, min: 76, max2: 104 }),
-      line(th, model.dateLine, x, w, 24),
-      gap(16),
-      headline(th, x, w, { value: model.total, size: 160, badge: model.badge, badgeSize: 24, lines: raceLines(model), side: true, valueW: w * 0.56 }),
-      rule(th, x, w, 22),
-      rows.length ? hyroxRows(th, rows, x, w, rows.length > 16 ? 38 : 45) : gap(0),
-      gap(20),
-      statGrid(th, sumStats, x, w, { size: 58, label: 17 }),
-    ], S.bottom);
-    return st;
-  }
-  if (shape === 'square') {
-    return stack([
-      kicker(th, model.kicker, x, w, 21),
-      title(th, model.title, x, w, { max: 108, min: 60, lines: 1 }),
-      line(th, model.dateLine, x, w, 19),
-      gap(6),
-      headline(th, x, w, { value: model.total, size: 150, badge: model.badge, badgeSize: 19, lines: raceLines(model), side: true, valueW: w * 0.55 }),
-      gap(30),
-      rows.length ? hyroxCols(th, rows, x, w, 270) : gap(0),
-      gap(14),
-      statGrid(th, sumStats, x, w, { size: 42, label: 14 }),
-    ], S.bottom);
-  }
-  // Landscape: numbers left, the columns right.
   const lw = 470;
   const left = stack([
     kicker(th, model.kicker, x, lw, 15),
@@ -873,9 +623,9 @@ function drawRace(model, shape, th) {
   return { svg: left.svg + right, top: Math.min(left.top, S.bottom - 300) };
 }
 
-/** Race weekend. @param {any} model @param {Shape} shape @param {Theme} th */
-function drawEvent(model, shape, th) {
-  const S = SHAPES[shape];
+/** Race weekend: a column per race (up to four). @param {any} model @param {Theme} th */
+function drawEvent(model, th) {
+  const S = OG;
   const x = S.m, w = S.w - S.m * 2;
   const races = model.races || [];
   /** @param {any} r @param {number} rx @param {number} rw @param {number} size @param {number} bs */
@@ -887,25 +637,11 @@ function drawEvent(model, shape, th) {
     ];
   };
   const summary = [`${model.raceCount} ${model.raceCount === 1 ? 'race' : 'races'}`, `${model.totalTime} racing`, model.pbCount ? `${model.pbCount} PB` : `${model.divisionCount} division${model.divisionCount === 1 ? '' : 's'}`].join(' · ');
-  if (shape === 'story') {
-    const blocks = [
-      kicker(th, model.kicker, x, w, 26),
-      title(th, model.title, x, w, { max: 150, min: 80, max2: 112 }),
-      line(th, summary, x, w, 25, { bold: true }),
-      rule(th, x, w, 34),
-    ];
-    const size = races.length > 3 ? 110 : races.length > 2 ? 140 : 170;
-    races.slice(0, 4).forEach((r, i) => {
-      if (i) blocks.push(rule(th, x, w, 30));
-      blocks.push(...raceBlock(r, x, w, size, 24));
-    });
-    return stack(blocks, S.bottom);
-  }
-  const n = Math.min(races.length, shape === 'square' ? 3 : 4) || 1;
+  const n = Math.min(races.length, 4) || 1;
   const colGap = 36;
   const cw = (w - colGap * (n - 1)) / n;
-  const size = shape === 'square' ? (n > 2 ? 84 : 116) : (n > 2 ? 64 : 84);
-  const bs = shape === 'square' ? (n > 2 ? 15 : 18) : 13;
+  const size = n > 2 ? 64 : 84;
+  const bs = 13;
   const cols = races.slice(0, n).map((r, i) => {
     const bx = x + i * (cw + colGap);
     return raceBlock(r, bx, cw, size, bs);
@@ -922,190 +658,87 @@ function drawEvent(model, shape, th) {
     }).join(''),
   };
   return stack([
-    kicker(th, model.kicker, x, w, shape === 'square' ? 21 : 15),
-    title(th, model.title, x, w, shape === 'square' ? { max: 120, min: 64, max2: 96 } : { max: 96, min: 50, lines: 1 }),
-    line(th, summary, x, w, shape === 'square' ? 19 : 14, { bold: true }),
-    rule(th, x, w, shape === 'square' ? 34 : 22),
+    kicker(th, model.kicker, x, w, 15),
+    title(th, model.title, x, w, { max: 96, min: 50, lines: 1 }),
+    line(th, summary, x, w, 14, { bold: true }),
+    rule(th, x, w, 22),
     colsBlock,
   ], S.bottom);
 }
 
-/** The parkrun line under a run's numbers. @param {any} pk */
-function parkrunStats(pk) {
-  return [
-    pk.position ? { value: pk.position, label: 'position' } : null,
-    pk.number ? { value: pk.number, label: 'parkruns' } : null,
-    pk.ageGrade ? { value: pk.ageGrade, label: 'age grade' } : null,
-  ].filter(Boolean);
-}
-
-/** Run / parkrun. @param {any} model @param {Shape} shape @param {Theme} th */
-function drawRun(model, shape, th) {
-  const S = SHAPES[shape];
+/** Run / parkrun: numbers left, the route (ink look) or the km splits right. @param {any} model @param {Theme} th */
+function drawRun(model, th) {
+  const S = OG;
   const x = S.m, w = S.w - S.m * 2;
   const splits = model.splits || [];
-  const pk = model.parkrun;
   const routeArea = th.mode !== 'photo' && model.route?.length >= 10;
-  if (shape === 'landscape') {
-    const lw = routeArea || splits.length > 1 ? 560 : w;
-    const left = stack([
-      kicker(th, model.kicker, x, lw, 15),
-      title(th, model.title, x, lw, { max: 84, min: 44, max2: 64 }),
-      line(th, model.dateLine, x, lw, 14),
-      badgeBlock(th, model.badge, x, 14, lw),
-      gap(6),
-      statGrid(th, model.stats, x, lw, { cols: 2, size: 62, label: 13 }),
-    ], S.bottom);
-    const rx = x + lw + 50, rw = S.w - S.m - rx;
-    let right = '';
-    if (routeArea) right = routeSvg(th, model.route, rx, S.top + 10, rw, S.bottom - S.top - 10, 7);
-    else if (splits.length > 1) right = sectionHead(th, 'km splits', rx, rw, 13).draw(S.bottom - 236) + splitCols(th, splits, rx, rw, 206).draw(S.bottom - 206);
-    return { svg: left.svg + right, top: left.top };
-  }
-  const story = shape === 'story';
-  const st = stack([
-    kicker(th, model.kicker, x, w, story ? 26 : 21),
-    title(th, model.title, x, w, story ? { max: 140, min: 76, max2: 104 } : { max: 104, min: 56, lines: 1 }),
-    line(th, model.dateLine, x, w, story ? 24 : 19),
-    badgeBlock(th, model.badge, x, story ? 24 : 19, w),
-    gap(story ? 10 : 4),
-    statGrid(th, model.stats, x, w, story ? { cols: 2, size: 120, label: 20 } : { cols: 4, size: 72, label: 15 }),
-    pk ? gap(story ? 12 : 8) : null,
-    pk ? statGrid(th, parkrunStats(pk), x, w, story ? { cols: 3, size: 64, label: 17 } : { cols: 3, size: 46, label: 14 }) : null,
-    splits.length > 1 ? gap(story ? 18 : 12) : null,
-    splits.length > 1 ? sectionHead(th, 'km splits', x, w, story ? 20 : 16, model.splitNote) : null,
-    splits.length > 1 ? splitCols(th, splits, x, w, story ? 230 : 160) : null,
-  ].filter(Boolean), S.bottom);
-  let route = '';
-  if (routeArea) {
-    const top = S.top + (story ? 0 : 0);
-    const h = st.top - top - 40;
-    if (h > 140) route = routeSvg(th, model.route, x + w * 0.1, top, w * 0.8, h, story ? 10 : 8);
-  }
-  return { svg: route + st.svg, top: st.top, filled: !!route };
+  const lw = routeArea || splits.length > 1 ? 560 : w;
+  const left = stack([
+    kicker(th, model.kicker, x, lw, 15),
+    title(th, model.title, x, lw, { max: 84, min: 44, max2: 64 }),
+    line(th, model.dateLine, x, lw, 14),
+    badgeBlock(th, model.badge, x, 14, lw),
+    gap(6),
+    statGrid(th, model.stats, x, lw, { cols: 2, size: 62, label: 13 }),
+  ], S.bottom);
+  const rx = x + lw + 50, rw = S.w - S.m - rx;
+  let right = '';
+  if (routeArea) right = routeSvg(th, model.route, rx, S.top + 10, rw, S.bottom - S.top - 10, 7);
+  else if (splits.length > 1) right = sectionHead(th, 'km splits', rx, rw, 13).draw(S.bottom - 236) + splitCols(th, splits, rx, rw, 206).draw(S.bottom - 206);
+  return { svg: left.svg + right, top: left.top };
 }
 
-/** Strength (Hevy). @param {any} model @param {Shape} shape @param {Theme} th */
-function drawStrength(model, shape, th) {
-  const S = SHAPES[shape];
+/** Strength (Hevy): numbers left, the top sets right. @param {any} model @param {Theme} th */
+function drawStrength(model, th) {
+  const S = OG;
   const x = S.m, w = S.w - S.m * 2;
   const sets = model.topSets || [];
-  const prs = model.prs || [];
-  if (shape === 'landscape') {
-    const lw = sets.length ? 520 : w;
-    const left = stack([
-      kicker(th, model.kicker, x, lw, 15),
-      title(th, model.title, x, lw, { max: 84, min: 44, max2: 64 }),
-      line(th, model.dateLine, x, lw, 14),
-      badgeBlock(th, model.badge, x, 14, lw),
-      gap(6),
-      statGrid(th, model.stats, x, lw, { cols: 2, size: 58, label: 13 }),
-    ], S.bottom);
-    const rx = x + lw + 50, rw = S.w - S.m - rx;
-    const n = Math.min(sets.length, 6);
-    const right = n ? sectionHead(th, 'top sets', rx, rw, 13).draw(S.bottom - n * 46 - 28) + listRows(th, sets.slice(0, n), rx, rw, 46).draw(S.bottom - n * 46) : '';
-    return { svg: left.svg + right, top: left.top };
-  }
-  const story = shape === 'story';
-  const nSets = Math.min(sets.length, story ? (prs.length ? 6 : 8) : (prs.length ? 3 : 5));
-  const nPrs = Math.min(prs.length, story ? 4 : 2);
-  return stack([
-    kicker(th, model.kicker, x, w, story ? 26 : 21),
-    title(th, model.title, x, w, story ? { max: 140, min: 76, max2: 104 } : { max: 104, min: 56, lines: 1 }),
-    line(th, model.dateLine, x, w, story ? 24 : 19),
-    gap(story ? 10 : 4),
-    statGrid(th, model.stats, x, w, story ? { cols: 2, size: 112, label: 19 } : { cols: 4, size: 64, label: 14 }),
-    nSets ? gap(story ? 18 : 8) : null,
-    nSets ? sectionHead(th, 'top sets', x, w, story ? 20 : 15, `${model.exerciseCount} exercises`) : null,
-    nSets ? listRows(th, sets.slice(0, nSets), x, w, story ? 62 : 46) : null,
-    nPrs ? gap(story ? 26 : 14) : null,
-    nPrs ? sectionHead(th, nPrs === 1 ? 'personal best' : 'personal bests', x, w, story ? 20 : 15, prs.length > nPrs ? `+${prs.length - nPrs} more` : '') : null,
-    nPrs ? prWall(th, prs.slice(0, nPrs), x, w, story ? { cols: 2, rows: 2, size: 30 } : { cols: 2, rows: 1, size: 24 }) : null,
-  ].filter(Boolean), S.bottom);
+  const lw = sets.length ? 520 : w;
+  const left = stack([
+    kicker(th, model.kicker, x, lw, 15),
+    title(th, model.title, x, lw, { max: 84, min: 44, max2: 64 }),
+    line(th, model.dateLine, x, lw, 14),
+    badgeBlock(th, model.badge, x, 14, lw),
+    gap(6),
+    statGrid(th, model.stats, x, lw, { cols: 2, size: 58, label: 13 }),
+  ], S.bottom);
+  const rx = x + lw + 50, rw = S.w - S.m - rx;
+  const n = Math.min(sets.length, 6);
+  const right = n ? sectionHead(th, 'top sets', rx, rw, 13).draw(S.bottom - n * 46 - 28) + listRows(th, sets.slice(0, n), rx, rw, 46).draw(S.bottom - n * 46) : '';
+  return { svg: left.svg + right, top: left.top };
 }
 
-/** Ride / walk / any other session. @param {any} model @param {Shape} shape @param {Theme} th */
-function drawOther(model, shape, th) {
-  const S = SHAPES[shape];
+/** Ride / walk / any other session: numbers, and the route right in the ink look. @param {any} model @param {Theme} th */
+function drawOther(model, th) {
+  const S = OG;
   const x = S.m, w = S.w - S.m * 2;
   const routeArea = th.mode !== 'photo' && model.route?.length >= 10;
-  const spark = model.hr?.length >= 4 ? model.hr : null;
-  if (shape === 'landscape') {
-    const lw = routeArea ? 560 : w;
-    const left = stack([
-      kicker(th, model.kicker, x, lw, 15),
-      title(th, model.title, x, lw, { max: routeArea ? 84 : 110, min: 44, max2: routeArea ? 64 : 84 }),
-      line(th, model.dateLine, x, lw, 14),
-      badgeBlock(th, model.badge, x, 14, lw),
-      gap(6),
-      statGrid(th, model.stats, x, lw, { cols: routeArea ? 2 : 4, size: routeArea ? 58 : 70, label: 13 }),
-    ], S.bottom);
-    const rx = x + lw + 50;
-    const right = routeArea ? routeSvg(th, model.route, rx, S.top + 10, S.w - S.m - rx, S.bottom - S.top - 10, 7) : '';
-    return { svg: left.svg + right, top: left.top };
-  }
-  const story = shape === 'story';
-  const st = stack([
-    kicker(th, model.kicker, x, w, story ? 26 : 21),
-    title(th, model.title, x, w, story ? { max: 150, min: 76, max2: 112 } : { max: 110, min: 56, max2: 84 }),
-    line(th, model.dateLine, x, w, story ? 24 : 19),
-    badgeBlock(th, model.badge, x, story ? 24 : 19, w),
-    gap(story ? 10 : 4),
-    statGrid(th, model.stats, x, w, story ? { cols: 2, size: 120, label: 20 } : { cols: 4, size: 72, label: 15 }),
-    spark ? gap(story ? 24 : 14) : null,
-    spark ? sparkBlock(th, spark, x, w, story ? 220 : 150, 'heart rate · bpm') : null,
-  ].filter(Boolean), S.bottom);
-  let route = '';
-  if (routeArea) {
-    const h = st.top - S.top - 40;
-    if (h > 140) route = routeSvg(th, model.route, x + w * 0.1, S.top, w * 0.8, h, story ? 10 : 8);
-  }
-  return { svg: route + st.svg, top: st.top, filled: !!route };
+  const lw = routeArea ? 560 : w;
+  const left = stack([
+    kicker(th, model.kicker, x, lw, 15),
+    title(th, model.title, x, lw, { max: routeArea ? 84 : 110, min: 44, max2: routeArea ? 64 : 84 }),
+    line(th, model.dateLine, x, lw, 14),
+    badgeBlock(th, model.badge, x, 14, lw),
+    gap(6),
+    statGrid(th, model.stats, x, lw, { cols: routeArea ? 2 : 4, size: routeArea ? 58 : 70, label: 13 }),
+  ], S.bottom);
+  const rx = x + lw + 50;
+  const right = routeArea ? routeSvg(th, model.route, rx, S.top + 10, S.w - S.m - rx, S.bottom - S.top - 10, 7) : '';
+  return { svg: left.svg + right, top: left.top };
 }
 
-/** Week / month / year roundup. @param {any} model @param {Shape} shape @param {Theme} th */
-function drawRoundup(model, shape, th) {
-  const S = SHAPES[shape];
+/** Week / month / year roundup: totals, the calendar heatmap, the life strip. @param {any} model @param {Theme} th */
+function drawRoundup(model, th) {
+  const S = OG;
   const x = S.m, w = S.w - S.m * 2;
-  const vs = model.vs;
-  if (shape === 'landscape') {
-    const left = stack([
-      kicker(th, model.kicker, x, w, 15),
-      title(th, model.title, x, w * 0.62, { max: 110, min: 50, lines: 1 }),
-      gap(4),
-      statGrid(th, model.totals, x, w, { cols: 4, size: 66, label: 13 }),
-      gap(10),
-      model.calendar?.days?.length ? heatmap(th, model.calendar, x, w, model.calendar.type === 'week' ? 70 : 96) : null,
-      lifeBlock(th, model, x, w, 14),
-    ].filter(Boolean), S.bottom);
-    return left;
-  }
-  const story = shape === 'story';
-  const lifeStrip = lifeBlock(th, model, x, w, story ? 20 : 17);
-  const prs = model.prs || [];
-  const nPrs = Math.min(prs.length, story ? 4 : 0);
-  const cal = model.calendar;
-  const calH = !cal?.days?.length ? 0 : cal.type === 'week' ? (story ? 170 : 120) : cal.type === 'month' ? (story ? (lifeStrip ? 230 : 330) : 190) : (story ? (lifeStrip ? 190 : 230) : 160);
   return stack([
-    kicker(th, model.kicker, x, w, story ? 26 : 21),
-    title(th, model.title, x, w, story ? { max: 170, min: 80, max2: 120 } : { max: 120, min: 60, lines: 1 }),
-    model.byline ? line(th, model.byline, x, w, story ? 24 : 18) : null,
-    gap(story ? 12 : 4),
-    statGrid(th, model.totals, x, w, story ? { cols: 2, size: 104, label: 19 } : { cols: 4, size: 62, label: 14 }),
-    model.sports?.length ? gap(story ? 22 : 12) : null,
-    model.sports?.length ? (story ? sectionHead(th, 'by sport', x, w, 20) : null) : null,
-    model.sports?.length && story ? donutBlock(th, model, x, w, lifeStrip ? 220 : 300, 5) : null,
-    !story && model.sports?.length && calH ? beside(donutBlock(th, model, x, w * 0.56 - 20, 230, 4), heatmap(th, cal, x + w * 0.56 + 20, w * 0.44 - 20, cal.type === 'year' ? 150 : 210)) : null,
-    !story && model.sports?.length && !calH ? donutBlock(th, model, x, w, 230, 4) : null,
-    calH && story ? gap(22) : null,
-    calH && story ? sectionHead(th, cal.type === 'week' ? 'the week' : cal.type === 'month' ? 'the month' : 'the year', x, w, 20, `${model.activeDays} active days`) : null,
-    calH && (story || !model.sports?.length) ? heatmap(th, cal, x, w, calH) : null,
-    nPrs ? gap(24) : null,
-    nPrs ? sectionHead(th, 'personal records', x, w, 20, model.prCount > nPrs ? `${model.prCount} in all` : '') : null,
-    nPrs ? prWall(th, prs.slice(0, nPrs), x, w, { cols: 2, rows: 2, size: 26 }) : null,
-    vs ? gap(story ? 20 : 10) : null,
-    vs ? deltaRow(th, vs.deltas, vs.label, x, w, story ? 19 : 15) : null,
-    lifeStrip,
+    kicker(th, model.kicker, x, w, 15),
+    title(th, model.title, x, w * 0.62, { max: 110, min: 50, lines: 1 }),
+    gap(4),
+    statGrid(th, model.totals, x, w, { cols: 4, size: 66, label: 13 }),
+    gap(10),
+    model.calendar?.days?.length ? heatmap(th, model.calendar, x, w, model.calendar.type === 'week' ? 70 : 96) : null,
+    lifeBlock(th, model, x, w, 14),
   ].filter(Boolean), S.bottom);
 }
 
@@ -1132,40 +765,25 @@ function lifeBlock(th, model, x, w, size) {
   };
 }
 
-/** Two blocks side by side, top-aligned. @param {Block} a @param {Block} b */
-function beside(a, b) {
-  return { h: Math.max(a.h, b.h), draw: (y) => a.draw(y) + b.draw(y) };
-}
-
-export const DRAW = /** @type {Record<string, (model: any, shape: Shape, th: Theme) => { svg: string, top: number, filled?: boolean }>} */ ({
+const DRAW = /** @type {Record<string, (model: any, th: Theme) => { svg: string, top: number }>} */ ({
   race: drawRace, event: drawEvent, run: drawRun, parkrun: drawRun, strength: drawStrength, other: drawOther, roundup: drawRoundup,
 });
 
 /**
- * One card, as an SVG string. In photo mode the ground is transparent where the photo
+ * The OG card, as an SVG string. In photo mode the ground is transparent where the photo
  * shows (the task composites the photo underneath).
- * @param {any} model  tasks/fitness-share-models.mjs output
- * @param {Shape} shape
+ * @param {any} model  tasks/fitness-og-models.mjs output
  * @param {Mode} mode
  * @returns {string}
  */
-export function buildShareSVG(model, shape, mode) {
+export function buildOgSVG(model, mode) {
   const draw = DRAW[model.template] || drawOther;
   const th = cardTheme(mode, model.ink);
-  const body = draw(model, shape, th);
-  if (mode === 'ink' && !body.filled) {
-    const S = SHAPES[shape];
+  const body = draw(model, th);
+  if (mode === 'ink') {
+    const S = OG;
     body.svg = watermark(th, model.watermark || model.pill, S.m - 6, S.top - 10, S.w - S.m * 2 + 12, body.top - S.top - 10) + body.svg;
   }
-  const fr = frame(shape, th, { pill: model.pill || 'FITNESS', right: model.headRight || '', scrimFrom: body.top });
-  return svgDoc(shape, `${fr.under}\n${body.svg}\n${fr.over}`);
+  const fr = frame(th, { pill: model.pill || 'FITNESS', right: model.headRight || '', scrimFrom: body.top });
+  return svgDoc(`${fr.under}\n${body.svg}\n${fr.over}`);
 }
-
-/**
- * The drawing blocks, for scripts/share-overlays.mjs (the transparent overlays lay the
- * same blocks out one per image instead of on a card).
- */
-export const BLOCKS = {
-  gap, stack, kicker, line, title, rule, statGrid, stamp, hyroxRows, hyroxCols, splitCols, routeSvg, sparkBlock,
-  donutBlock, heatmap, prWall, listRows, sectionHead, badgeBlock, deltaRow, headline, raceLines, parkrunStats, T,
-};

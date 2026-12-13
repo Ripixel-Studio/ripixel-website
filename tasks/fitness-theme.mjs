@@ -20,7 +20,7 @@
  *
  * The inks live in CSS as `.fit-type--<tag>` (personal/assets/styles/main/fitness-types.css),
  * each setting `--type`, `--type-on` and `--type-text`; `TYPE_INKS` repeats them as hex for
- * drawings that cannot read CSS (the share cards), kept in step by a test.
+ * drawings that cannot read CSS (the OG cards, the year deck), kept in step by a test.
  */
 import { activityKind } from './fitness-activity-kinds.mjs';
 import { tagOfTitle } from './life-clock.mjs';
@@ -174,7 +174,7 @@ export function stampTag(file) {
 export { tagOfTitle };
 
 /**
- * The tag inks as hex, for drawings that cannot read CSS (the share cards, F5.4).
+ * The tag inks as hex, for drawings that cannot read CSS (the OG cards, the year deck).
  * Kept in step with personal/assets/styles/main/fitness-types.css by
  * tasks/fitness-og-images.test.mjs: `type` is --type, `on` is --type-on (ink → #171311),
  * `text` is --type-text.

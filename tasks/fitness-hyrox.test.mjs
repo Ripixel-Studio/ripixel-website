@@ -13,7 +13,7 @@ import { buildActivityView } from './fitness-activity-views.mjs';
 import { buildEventView, dateRange, fitnessEventViewsTask } from './fitness-event-views.mjs';
 import { lifePageTasks } from './life-pages.mjs';
 import { runSkierTasks } from './skier-test-runner.mjs';
-import { activityShareModel } from './fitness-share-models.mjs';
+import { activityOgModel } from './fitness-og-models.mjs';
 
 const STATIONS = [['skierg', 'SkiErg'], ['sled_push', 'Sled Push'], ['sled_pull', 'Sled Pull'], ['burpee_broad_jump', 'Burpee Broad Jumps'], ['rowing', 'Row'], ['farmers_carry', 'Farmers Carry'], ['sandbag_lunges', 'Sandbag Lunges'], ['wall_balls', 'Wall Balls']];
 
@@ -210,8 +210,8 @@ describe('activity page', () => {
     assert.doesNotMatch(html, /Open Men&#x27;s Doubles PB chase/, 'no doubles chart on the solo page');
     assert.doesNotMatch(html, /Completed via ROXFIT/);
   });
-  test('share card: division in the kicker, the total, the PB gap as the badge, a row per segment', () => {
-    const m = activityShareModel(solo, {}, { hyrox: h });
+  test('OG card: division in the kicker, the total, the PB gap as the badge, a row per segment', () => {
+    const m = activityOgModel(solo, {}, { hyrox: h });
     assert.equal(m?.template, 'race');
     assert.match(m?.kicker ?? '', /^HYROX · Open Men's Solo/);
     assert.equal(m?.title, 'HYROX Birmingham');
@@ -220,7 +220,6 @@ describe('activity page', () => {
     assert.equal(m?.pill, 'HYROX');
     assert.equal(m?.rows.length, 16);
     assert.ok(m?.rows.every((/** @type {any} */ r) => r.seconds > 0));
-    assert.equal(m?.isRace, true);
   });
   test('the gallery opens in a lightbox, wrapping prev/next', () => {
     const f = structuredClone(solo);

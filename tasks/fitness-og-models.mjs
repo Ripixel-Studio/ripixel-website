@@ -1,22 +1,24 @@
 // @ts-check
 /**
- * Share cards (F5.4): what goes on each card — data only.
+ * OG cards: what goes on each page's og:image — data only.
  *
  * One model per activity, race weekend and roundup, built from the same view models
  * the pages render (buildActivityView, buildEventView, buildRoundupView), so a card
- * never disagrees with its page. scripts/share-cards.mjs draws a model in each shape;
- * tasks/fitness-og-images.mjs picks backgrounds, renders and caches.
+ * never disagrees with its page. scripts/fitness-og-cards.mjs draws a model; tasks/fitness-og-
+ * images.mjs picks the background, renders and caches. A model carries only what the
+ * card draws (and its background photos): any change to what it draws re-renders every
+ * OG image.
  *
  * Templates:
  *   event     a race weekend: every race with its total, division, PB badge or gap
  *   race      a Hyrox (hybrid) race: splits as interleaved runs/stations with avg HR
- *   parkrun   a run plus position, parkrun count, age grade, PB or the gap to it
+ *   parkrun   a run plus the parkrun PB or the gap to it, km splits, the route
  *   run       distance, time, pace, HR, km splits, the route
- *   strength  sets, volume, top sets, the session's PBs (heaviest lifts first)
- *   other     rides, walks, classes: the page's four numbers and the HR trace
- *   roundup   week / month / year: totals, sport donut, calendar heatmap, PR wall, vs last
+ *   strength  sets, volume, the top sets, the session's PBs as the badge
+ *   other     rides, walks, classes: the page's four numbers and the route
+ *   roundup   week / month / year: totals, calendar heatmap, the period's notables
  */
-import { buildActivityView, fmtPace, prValue } from './fitness-activity-views.mjs';
+import { buildActivityView, fmtPace } from './fitness-activity-views.mjs';
 import { buildEventView } from './fitness-event-views.mjs';
 import { buildRoundupView, calendarDays } from './fitness-roundup-views.mjs';
 import { TYPE_INKS, TAGS } from './fitness-theme.mjs';
@@ -57,7 +59,7 @@ function photosOf(act) {
   return list.slice(0, 3);
 }
 
-/** @param {any} race  buildRaceView() output @returns {import('../scripts/share-cards.mjs').Badge} */
+/** @param {any} race  buildRaceView() output @returns {import('../scripts/fitness-og-cards.mjs').Badge} */
 function raceBadge(race) {
   if (!race) return { kind: '', text: '' };
   if (race.isTotalPB) return { kind: 'pb', text: race.totalPbTime ? `New PB · was ${race.totalPbTime}` : 'New PB' };
@@ -120,25 +122,19 @@ export function topSets(sets, prExercises = new Set()) {
 const PR_ORDER = ['heaviest', '1rm', 'fastest', 'longest', 'set_volume', 'volume', 'reps', 'elevation', 'best'];
 
 /**
- * An activity's records as PR-wall boxes, heaviest lifts and fastest times first.
- * @param {any[]} records  enrichments.personalRecords.records ({ recordType, newValue, previousValue, unit })
+ * An activity's records for the PB badge, heaviest lifts and fastest times first.
+ * @param {any[]} records  enrichments.personalRecords.records ({ recordType, … })
+ * @returns {{ name: string, metric: string }[]}
  */
-export function prBoxes(records) {
+export function sessionPrs(records) {
   return (Array.isArray(records) ? records : [])
     .filter((r) => r && typeof r.recordType === 'string')
     .map((r) => {
       const label = recordLabel(r.recordType);
-      const v = prValue(r.newValue ?? r.value, r.unit);
-      const prev = r.previousValue;
-      let delta = '';
-      if (typeof prev === 'number' && prev > 0) {
-        const d = num(r.newValue ?? r.value) - prev;
-        if (r.unit === 'seconds' && d < 0) delta = deltaClock(d);
-        else if (r.unit !== 'seconds' && d > 0) delta = `+${Number.isInteger(d) ? d : d.toFixed(1)}${r.unit === 'kg' ? ' kg' : ''}`;
-      } else delta = 'NEW';
-      return { name: label.name, metric: label.metric, value: v.val, unit: v.unit, delta, order: PR_ORDER.indexOf(label.metricKey) };
+      return { name: label.name, metric: label.metric, order: PR_ORDER.indexOf(label.metricKey) };
     })
-    .sort((a, b) => (a.order === -1 ? 99 : a.order) - (b.order === -1 ? 99 : b.order));
+    .sort((a, b) => (a.order === -1 ? 99 : a.order) - (b.order === -1 ? 99 : b.order))
+    .map(({ name, metric }) => ({ name, metric }));
 }
 
 /** The exercise names (lower-case) that a record names. @param {any[]} records */
@@ -152,7 +148,7 @@ function prExerciseNames(records) {
  * @param {any} index  fitnessIndex
  * @param {{ hyrox?: any, parkruns?: ReturnType<typeof parkrunHistory>, photoDims?: any }} [opts]
  */
-export function activityShareModel(file, index, opts = {}) {
+export function activityOgModel(file, index, opts = {}) {
   const view = buildActivityView(file, index, { hyrox: opts.hyrox ?? null, photoDims: opts.photoDims });
   const act = view.act;
   if (!act.slug) return null;
@@ -163,10 +159,6 @@ export function activityShareModel(file, index, opts = {}) {
   const base = {
     kind: 'activity',
     id: act.slug,
-    url: act.url,
-    pageTitle: act.title,
-    date: act.dateIso,
-    typeKey,
     ink,
     photos: photosOf(act),
     dateLine: joinDot(act.dateStamp, act.locationName),
@@ -182,24 +174,17 @@ export function activityShareModel(file, index, opts = {}) {
       template: 'race',
       pill: brand,
       watermark: race.event ? String(race.event) : brand,
-      label: brand === 'HYROX' ? 'Hyrox' : brand,
-      isRace: !race.isSimulation,
-      isPB: !!(race.isTotalPB || race.isFirst) || race.prCount > 0,
       kicker: joinDot(brand, race.isSimulation ? 'simulation' : race.divisionLabel),
       title: race.event ? `${brand} ${race.event}` : act.title,
       total: race.total || '—',
       badge: raceBadge(race),
       ranks: race.ranks,
       partner: race.partner,
-      runs: race.runs,
-      stations: race.stations,
-      roxzone: race.roxzone,
-      avgHr: num(Number(act.anchors.find((/** @type {any} */ a) => a.label === 'avg hr')?.value)) || 0,
       rows: race.rows.map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, seconds: num(segs[i]?.durationSeconds) })),
     };
   }
 
-  const prs = prBoxes(records);
+  const prs = sessionPrs(records);
   const prBadge = prs.length
     ? { kind: /** @type {const} */ ('pb'), text: prs.length === 1 ? `PB · ${prs[0].metric.toLowerCase()} ${prs[0].name}` : `${prs.length} personal records` }
     : { kind: /** @type {const} */ (''), text: '' };
@@ -219,35 +204,25 @@ export function activityShareModel(file, index, opts = {}) {
       template: 'parkrun',
       pill: 'PARKRUN',
       watermark: pk.totalParkruns ? `No. ${pk.totalParkruns}` : 'parkrun',
-      label: 'parkrun',
-      isRace: false,
-      isPB: !!pk.isTimePb || prs.length > 0,
       kicker: joinDot('parkrun', pk.eventName),
       title: act.title,
       badge,
       stats: statsOf(act.anchors),
-      parkrun: { position: pk.position !== '—' ? pk.position : '', number: pk.totalParkruns || '', ageGrade: pk.ageGrade !== '—' ? pk.ageGrade : '' },
       splits,
-      splitNote: splits.length ? `fastest ${fmtPace(Math.min(...splits.map((s) => s.seconds)))} /km` : '',
       route: Array.isArray(file?.routePoints) ? file.routePoints : [],
     };
   }
 
   if (typeKey === 'run') {
-    const splits = splitsOf(file?.kmSplits);
     return {
       ...base,
       template: 'run',
       pill: act.typeLabel === 'RUN' ? 'RUN' : act.typeLabel,
-      label: 'run',
-      isRace: false,
-      isPB: prs.length > 0,
       kicker: joinDot(act.typeLabel, act.source ? `via ${act.source}` : ''),
       title: act.title,
       badge: prBadge,
       stats: statsOf(act.anchors),
-      splits,
-      splitNote: splits.length ? `fastest ${fmtPace(Math.min(...splits.map((s) => s.seconds)))} /km` : '',
+      splits: splitsOf(file?.kmSplits),
       route: Array.isArray(file?.routePoints) ? file.routePoints : [],
     };
   }
@@ -255,37 +230,26 @@ export function activityShareModel(file, index, opts = {}) {
   const sessions = Array.isArray(file?.activity?.activityData?.sessions) ? file.activity.activityData.sessions : [];
   const sets = sessions.flatMap((/** @type {any} */ s) => (Array.isArray(s?.strengthSets) ? s.strengthSets : []));
   if (act.category === 'strength' && sets.length) {
-    const top = topSets(sets, prExerciseNames(records));
     return {
       ...base,
       template: 'strength',
       pill: act.source === 'Hevy' ? 'HEVY' : 'STRENGTH',
-      label: act.source === 'Hevy' ? 'Hevy' : 'strength',
-      isRace: false,
-      isPB: prs.length > 0,
       kicker: joinDot(act.typeLabel, act.source ? `via ${act.source}` : ''),
       title: act.title,
       badge: prBadge,
       stats: statsOf(act.anchors).filter((s) => s.label !== 'personal records' || s.value !== '—'),
-      topSets: top,
-      exerciseCount: top.length,
-      prs,
+      topSets: topSets(sets, prExerciseNames(records)),
     };
   }
 
-  const hr = Array.isArray(file?.series?.heartRate) ? file.series.heartRate : [];
   return {
     ...base,
     template: 'other',
     pill: TAGS[/** @type {keyof typeof TAGS} */ (typeKey)]?.label.toUpperCase() || 'FITNESS',
-    label: (act.typeLabel || 'session').toLowerCase(),
-    isRace: false,
-    isPB: prs.length > 0,
     kicker: joinDot(act.typeLabel, act.source ? `via ${act.source}` : ''),
     title: act.title,
     badge: prBadge,
     stats: statsOf(act.anchors),
-    hr,
     route: Array.isArray(file?.routePoints) && act.category === 'cardio-distance' ? file.routePoints : [],
   };
 }
@@ -297,7 +261,7 @@ export function activityShareModel(file, index, opts = {}) {
  * @param {any} index
  * @param {{ photoDims?: any }} [opts]
  */
-export function eventShareModel(event, history, index, opts = {}) {
+export function eventOgModel(event, history, index, opts = {}) {
   const page = buildEventView(event, history, index, { photoDims: opts.photoDims });
   const ev = page.ev;
   const races = ev.cards.map((/** @type {any} */ c) => ({
@@ -317,17 +281,10 @@ export function eventShareModel(event, history, index, opts = {}) {
   return {
     kind: 'event',
     id: ev.slug,
-    url: `/life/event/${ev.slug}`,
-    pageTitle: ev.name,
-    date: event.start,
     template: 'event',
     watermark: `${ev.raceCount} races`,
-    typeKey: ev.typeKey,
     ink: TYPE_INKS[/** @type {keyof typeof TYPE_INKS} */ (ev.typeKey)] || TYPE_INKS.hybrid,
     pill: 'RACE WEEKEND',
-    label: 'race weekend',
-    isRace: true,
-    isPB: ev.pbCount > 0 || ev.cards.some((/** @type {any} */ c) => c.isFirst),
     kicker: joinDot('race weekend', ev.range, ev.venue),
     title: ev.name,
     races,
@@ -391,40 +348,20 @@ export function roundupLifeLines(life) {
  * @param {any} file  an element of fitnessRoundups
  * @param {any} ctx   buildRoundupView's ctx (byKey, neighbours, activitySlugs, showPhotoGallery)
  */
-export function roundupShareModel(file, ctx) {
+export function roundupOgModel(file, ctx) {
   const view = buildRoundupView(file, ctx);
   const r = file.roundup || {};
-  // Sessions per site tag, the same rows the roundup page's breakdown draws.
-  const sports = view.breakdown
-    .map((/** @type {any} */ b) => ({ label: b.label, count: b.count, ink: TYPE_INKS[/** @type {keyof typeof TYPE_INKS} */ (b.typeKey)].type }));
-  const prs = view.records.flatMap((/** @type {any} */ g) => g.metrics.slice(0, 1).map((/** @type {any} */ m) => ({ name: g.label, metric: m.metric || '', value: m.value, unit: m.unit, delta: m.delta })));
-  const end = r.periodEnd || '';
   const type = view.type;
-  const titleText = type === 'year' ? `${view.title} in review` : view.title;
   return {
     kind: 'roundup',
     id: file.key,
-    url: view.url,
-    pageTitle: `${view.subpage || view.title} roundup`,
-    date: end,
     template: 'roundup',
-    typeKey: 'other',
     ink: ROUNDUP_INK,
     pill: type === 'week' ? 'WEEKLY ROUNDUP' : type === 'month' ? 'MONTHLY ROUNDUP' : 'YEAR IN REVIEW',
-    label: type === 'week' ? `${view.title.toLowerCase()} roundup` : type === 'month' ? `${view.title} roundup` : `${view.title} year`,
-    isRace: false,
-    isPB: view.prCount > 0,
     kicker: joinDot(view.kicker, view.dateRange),
-    title: titleText,
-    byline: '',
+    title: type === 'year' ? `${view.title} in review` : view.title,
     totals: view.totals.filter((/** @type {any} */ t) => t.value && t.value !== '—'),
-    sessions: num(r.totalActivities),
-    sports,
     calendar: roundupCalendar(/** @type {any} */ (type), r),
-    activeDays: view.activeDays,
-    prs,
-    prCount: view.prCount,
-    vs: view.comparison && view.comparison.deltas.length ? { label: view.comparison.label, deltas: view.comparison.deltas } : null,
     // The export's own photo picks, behind the profile's gallery switch (the page draws its own mosaic).
     photos: ctx.showPhotoGallery ? (r.photos || []).map((/** @type {any} */ p) => httpsUrl(p?.url)).filter(Boolean).slice(0, 3) : [],
     life: roundupLifeLines(view.life),

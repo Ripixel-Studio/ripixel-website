@@ -142,11 +142,11 @@ Downstream tasks can page over the globals directly (`generatePaginatedItemsTask
 ### Pages, feed and OG images built from it
 
 Every page and the feed are rendered by Skier builtins; the site's own tasks only shape
-globals (and draw the share cards). The render configuration is `tasks/life-pages.mjs`.
+globals (and draw the OG images). The render configuration is `tasks/life-pages.mjs`.
 
 | data task (custom) | global | rendered by (Skier) | output |
 |---|---|---|---|
-| `tasks/fitness-og-images.mjs` | `fitnessOgImages`, `fitnessShareCards` | — (sharp, see below) | `/life/share/<kind>/<id>/<shape>-<background>.(jpg\|png)` — the share cards (the landscape one is the page's OG image), `…/overlay/<piece>-<tone>.png` — the transparent overlays, and `/life/share/index.json`, their manifest |
+| `tasks/fitness-og-images.mjs` | `fitnessOgImages`, `fitnessYearDecks` | — (sharp, see below) | `/life/share/<kind>/<id>/landscape-<background>.(jpg\|png)` — each page's OG image; `/life/share/roundup/year-<YYYY>/story-NN.png` + `story.mp4` — the year in review's story deck and video (`tasks/fitness-year-share.mjs`) |
 | `tasks/fitness-activity-views.mjs` | `fitnessActivityPages` | `generateDataPagesTask` + `personal/templates/activity.html` | `/life/activity/<slug>` |
 | `tasks/fitness-event-views.mjs` | `fitnessEventPages` | `generateDataPagesTask` + `personal/templates/event.html` | `/life/event/<slug>` — one page per race weekend (several races at one event within a few days) |
 | `tasks/fitness-roundup-views.mjs` | `fitnessRoundupPages` | `generateDataPagesTask` + `personal/templates/roundup.html` (`rl-week`, `rl-month`, `rl-year` partials) | `/life/roundup/<key>` — a week, a month and a year are three layouts, each led by its highlights |
@@ -163,38 +163,38 @@ summary for a roundup), `published` (activity start / roundup generation time) a
 `<link rel="alternate" type="application/atom+xml">`. The thoughts feeds (`/rss.xml`,
 `/atom.xml`, `/json.json`) are unchanged and separate.
 
-**Share cards and OG images (F5.4).** Every activity, race weekend and roundup page gets
-pre-rendered share cards in three shapes — **Story** 1080×1920, **Square** 1080×1080 and
-**Landscape** 1200×630, which is also the page's `og:image`:
+**OG images.** Every activity, race weekend and roundup page gets a pre-rendered 1200×630
+card as its `og:image`:
 
-- `tasks/fitness-share-models.mjs` — what goes on each card, from the pages' own view models:
+- `tasks/fitness-og-models.mjs` — what goes on each card, from the pages' own view models:
   `event` (a race weekend: every race's total, division, PB badge or gap), `race` (Hyrox:
   interleaved runs/stations with per-segment avg HR, ranks, PB or vs PB), `parkrun` / `run`
-  (distance, time, pace, km splits, route; position, count, age grade and PB or the gap),
-  `strength` (Hevy: sets, volume, top sets, the session's PBs heaviest lift first), `other`
-  (rides, walks, classes: the four numbers and the HR trace) and `roundup` (totals, sport
-  donut, calendar heatmap, PR wall, vs last period).
-- `scripts/share-cards.mjs` — the drawing (SVG). Two looks: his photo full bleed under an
+  (distance, time, pace, km splits, route; the parkrun PB or the gap to it), `strength`
+  (Hevy: sets, volume, top sets, the session's PBs as the badge), `other` (rides, walks,
+  classes: the four numbers and the route) and `roundup` (totals, calendar heatmap, the
+  period's notables).
+- `scripts/fitness-og-cards.mjs` — the drawing (SVG). Two looks: his photo full bleed under an
   ink scrim, or the activity tag's riso ink as the ground (`TYPE_INKS` in
   `tasks/fitness-theme.mjs`, kept equal to `fitness-types.css` by a test), with the zine
   frame, Anton and JetBrains Mono either way.
-- `tasks/fitness-og-images.mjs` — scope, backgrounds, rendering, cache, manifest. All three
-  shapes for activities from the last 90 days, every race, every PB activity, every race
-  weekend and recent (and year) roundups; older pages get the Landscape card only.
-  Backgrounds: the photo when there is one (else the ink); full-scope cards also get the ink
-  version, races every photo (up to three) and race weekends a collage of their races'
-  photos first. Photo cards are JPEG, ink cards palette PNG.
+- `tasks/fitness-og-images.mjs` — background, rendering, cache. The photo when there is one
+  (a race weekend leads with a collage of its races' photos), else the ink; when a photo
+  cannot be fetched the next one is tried (up to three for races and race weekends), then
+  the ink card. Photo cards are JPEG (`landscape-photo-N.jpg`, `landscape-collage.jpg`), ink
+  cards palette PNG (`landscape-ink.png`). The same task renders the year in review's story
+  deck and video (`tasks/fitness-year-share.mjs`, drawn by `scripts/year-story-cards.mjs`),
+  shown on the year roundup (`personal/partials/yr-share.html`).
 
 Rasterising is in-process with [`sharp`](https://sharp.pixelplumbing.com/) (a
 devDependency); the Anton / JetBrains Mono faces come from the `@fontsource` packages and are
 unpacked to `.cache/fonts/` for fontconfig on first use. Every card is cached in `.cache/og/`
 under its published path, keyed by a hash of its SVG, its background URLs and
 `RENDER_VERSION` (bump it when the compositing changes), so a rebuild only rasterises what
-changed; photos are fetched once into `.cache/og/photos/`. A cold build renders ~2,100 cards
-in about two minutes; a warm one copies them in under a second. A photo that cannot be
-fetched drops that background (`FITNESS_SHARE_PHOTOS=off`, or the fixtures source, skips the
-network), a page with no card falls back to first photo → `card_life.png`,
-and the build carries on.
+changed and the deploy uploads only what changed — keep the SVG byte-stable, or every OG
+image re-renders and re-uploads. Photos are fetched once into `.cache/og/photos/`. A warm
+build copies the ~850 cards in about a second. `FITNESS_SHARE_PHOTOS=off`, or the fixtures
+source, skips the network (ink cards only); a page with no card falls back to its first
+photo, then its section card, and the build carries on.
 
 **The overlay studio** (`/life/studio`; design: `docs/superpowers/specs/2026-12-12-overlay-studio-design.md`)
 is where James gets his overlays now. Every activity, race weekend and roundup page has an
@@ -220,30 +220,11 @@ with an optional glow or edge-band fade, and downloads the picked ones as transp
   `postMessage` for a session's pieces and for PNGs (the protocol is in the page's header comment).
   `/life/studio-data/**` is served with `Access-Control-Allow-Origin: *` so the app can read the index.
 
-The pre-rendered cards and overlays below still build, for Insta Post Maker's Activities panel
-(it reads `/life/share/index.json`); no page shows them any more. Retiring them is step 3 of
-the studio design, waiting on what that panel should do instead.
-
-**Overlays.** Pages from the last 30 days, and every race and race weekend, also get
-transparent PNGs to lay over his own photos (Strava/ROXFIT style): the same models and
-drawing blocks with no ground, scrim or frame, in a **light** tone (white, ink shadow) and a
-**dark** one (ink, white halo). `scripts/share-overlays.mjs` draws them: a Story and a Square
-**layout** (the card's content at full size, untrimmed) plus one **piece** per element —
-title, big numbers, PB / vs-PB stamp (solid, so it reads on a photo), route, km splits,
-parkrun line, Hyrox splits list and chart, top sets, PBs, HR trace, sport donut, calendar,
-records, vs last. Pieces are trimmed to their ink (plus a 12 px margin). Files:
-`/life/share/<kind>/<id>/overlay/<piece>-<tone>.png`; ~500 for the live data, cached like the
-cards.
-
-`/life/share/index.json` lists the full-scope cards (`id`, `kind`, `template`, `title`,
-`label`, `date`, `page` with `#share`, `image`, `race`, `pb` — a PB session, never a roundup — `hash`, newest first),
-each with its `overlays` (`piece`, `label`, `tone`, `url`, `w`, `h`). `/life/share/**` is
-served with `Access-Control-Allow-Origin: *` so Insta Post Maker can draw them on its canvas;
-its Activities panel reads this manifest. (Jarvis no longer pushes "your card is ready":
-James did not find it useful, decision 84.)
+The pre-rendered Story / Square share cards, their overlays and `/life/share/index.json`
+were retired once Insta Post Maker read the studio instead (step 3 of the studio design).
 
 - Re-render the section cards: `node scripts/generate-og-images.mjs`
-- Preview the share cards without a full build: `node scripts/generate-og-images.mjs --fitness [outDir]`
+- Preview the OG images without a full build: `node scripts/generate-og-images.mjs --fitness [outDir]`
 
 ---
 

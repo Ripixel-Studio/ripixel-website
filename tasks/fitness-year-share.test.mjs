@@ -15,7 +15,7 @@ import { buildYearReview } from './fitness-year-review.mjs';
 import { storyContext } from './fitness-roundup-story.mjs';
 import { getSharp } from '../scripts/generate-og-images.mjs';
 import { TYPE_INKS } from './fitness-theme.mjs';
-import { cardJobs } from './fitness-og-images.mjs';
+import { ogJobs } from './fitness-og-images.mjs';
 
 /** @param {string} slug @param {string} startTime @param {any} [extra] */
 const entry = (slug, startTime, extra = {}) => ({ slug, showcaseId: slug, title: slug, activityType: 'ACTIVITY_TYPE_RUN', tag: 'run', startTime, durationSeconds: 3600, distanceMeters: 5000, photoUrls: [], ...extra });
@@ -128,22 +128,19 @@ describe('the drawing', () => {
 });
 
 describe('the year card and og:image', () => {
-  test('withYearReview: the review\'s totals, every day on the heatmap, no stale PR wall, the cover photos', () => {
-    const model = { kind: 'roundup', id: 'year-2026', totals: [{ value: '0', label: 'sessions' }], sessions: 0, activeDays: 0, prCount: 0, prs: [{ name: 'x' }], vs: { label: 'vs' }, photos: [], calendar: { type: 'year', days: [] } };
+  test('withYearReview: the review\'s totals, every day on the heatmap, the cover photos', () => {
+    const model = { kind: 'roundup', id: 'year-2026', totals: [{ value: '0', label: 'sessions' }], photos: [], calendar: { type: 'year', days: [] } };
     const m = withYearReview(model, review);
     assert.deepEqual(m.totals.map((/** @type {any} */ t) => t.value), ['4', '4', '20', '1']);
-    assert.equal(m.sessions, 4);
     assert.equal(m.calendar.days.length, 365);
     assert.equal(m.calendar.months.length, 12);
     assert.equal(m.calendar.days.filter((/** @type {any} */ d) => d.level > 0).length, 4);
-    assert.deepEqual(m.prs, []);
-    assert.equal(m.vs, null);
     assert.equal(m.photos[0], 'https://photos.test/race.jpg');
     assert.equal(withYearReview(model, null), model);
   });
-  test('cardJobs: the year roundup\'s cards (and so its og:image) take the review\'s numbers', () => {
-    const plain = cardJobs({ roundups: [yearFile], index: {} });
-    const jobs = cardJobs({ roundups: [yearFile], index: {}, yearReviews: new Map([['year-2026', review]]) });
+  test('ogJobs: the year roundup\'s og:image takes the review\'s numbers', () => {
+    const plain = ogJobs({ roundups: [yearFile], index: {} });
+    const jobs = ogJobs({ roundups: [yearFile], index: {}, yearReviews: new Map([['year-2026', review]]) });
     assert.notEqual(plain[0].model.totals[0]?.value, '4');
     assert.equal(jobs[0].model.totals[0].value, '4');
     assert.equal(jobs[0].model.totals[0].label, 'sessions');

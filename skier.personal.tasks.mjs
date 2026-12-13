@@ -240,9 +240,9 @@ export const tasks = [
     fitnessLifeTask(), // S2.2 `fitnessLife` for /life (rendered by generate-pages below)
     workViewTask(), // LH3.7 `workView`: stats, roles, roster, highlights, optional salary (rendered by work.html)
     lifeHubTask(), // LH3.4 `lifeHub`, `lifeSections`, `lifeFacts` (data only)
-    // F5.4 share cards — /life/share/<kind>/<id>/<shape>-<background>.(jpg|png) via sharp, cached in .cache/og;
-    // the Landscape card is the OG image. Runs BEFORE the view tasks: they read `fitnessOgImages` (og:image)
-    // and `fitnessShareCards` (the Share button).
+    // OG images — /life/share/<kind>/<id>/landscape-<background>.(jpg|png) via sharp, cached in .cache/og,
+    // and the year in review's story deck + video. Runs BEFORE the view tasks: they read `fitnessOgImages`
+    // (og:image) and `fitnessYearDecks` (the year's share deck).
     fitnessOgImagesTask(),
     studioDataTask({ outDir: './public/personal' }), // /life/studio-data: one JSON per activity and roundup for /life/studio
     fitnessActivityViewsTask(), // S2.3 `fitnessActivityPages`: one view model per activity

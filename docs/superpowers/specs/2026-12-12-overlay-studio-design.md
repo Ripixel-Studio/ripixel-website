@@ -164,7 +164,7 @@ opens as a bottom sheet, the tray + Download bar is fixed at the bottom.
   (`tasks/fitness-share-overlays.test.mjs`).
 - **Keep the OG landscape image.** It is drawn by `scripts/share-cards.mjs` with models from
   `tasks/fitness-share-models.mjs`, so those are first **split**: the landscape drawing moves
-  to its own module (e.g. `scripts/og-cards.mjs`) and the rest is deleted. The landscape SVG
+  to its own module (e.g. `scripts/fitness-og-cards.mjs`) and the rest is deleted. The landscape SVG
   must come out byte-identical so the `.cache/og` hashes hold and nothing re-renders or
   re-uploads. Output path for the landscape stays wherever pages' `og:image` points today.
 - **Jarvis**: delete the `sharecards` domain (`gateway/domains/sharecards.py`, its test, its
@@ -201,9 +201,11 @@ Pieces whose data is wrong stay hidden (`needs()` returns false) until fixed ups
 
 Calls made while James was out (12 Dec evening), to revisit with him:
 
-- Step 3 waits for his answer on **Insta Post Maker's Activities panel**, which reads the
+- Step 3 waited for his answer on **Insta Post Maker's Activities panel**, which read the
   pre-rendered overlays from `/life/share/index.json` (`insta-post-maker/src/activities.ts`):
-  retire the panel, link it to the studio, or have it reuse the piece library.
+  retire the panel, link it to the studio, or have it reuse the piece library. His answer
+  (2026-12-13): "Insta Post Maker should read the new studio data" — shipped as
+  insta-post-maker#19 + ripixel-website#604/#605 (`/life/studio-data` + `/life/studio-render`).
 - The **year story deck + MP4** (`tasks/fitness-year-share.mjs`) stays for now; it is a
   separate feature (year in review) and he hasn't said he doesn't use it.
 - The Jarvis `sharecards` domain is removed now (decision 84 already ordered it).
@@ -211,7 +213,10 @@ Calls made while James was out (12 Dec evening), to revisit with him:
 1. Data task + studio page + piece library, behind `?me`; the old share button untouched.
    Deploy, James tries it.
 2. Switch the activity/event/roundup button to the studio link.
-3. Retire cards, overlays, index.json; split out OG; remove the Jarvis domain.
+3. Retire cards, overlays, index.json; split out OG; remove the Jarvis domain. **Done**
+   (2026-12-13): the landscape OG card moved to `scripts/fitness-og-cards.mjs` +
+   `tasks/fitness-og-models.mjs`, byte-identical (every `.cache/og` hash held, nothing
+   re-rendered); `/life/share` now holds only the OG images and the year deck.
 
 ## Left to the builder
 
