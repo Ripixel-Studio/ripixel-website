@@ -887,8 +887,13 @@ export function buildSection(name, sec, now = new Date(), liveNotables = []) {
     }
     case 'live':
       // the nights out that turn up on other pages (jarvis crossrel, life-rel.mjs)
-      return { ...view, ...(liveView(liveNotables) || { total: 0, stats: [], charts: [], yearRows: [], kinds: [] }),
+    {
+      const lv = liveView(liveNotables) || { total: 0, stats: [], charts: [], yearRows: [], kinds: [] };
+      // this year's stubs lead the page (before "after the show"); the years before follow it
+      const thisYear = lv.yearRows.find((/** @type {any} */ y) => y.year === String(now.getFullYear())) || null;
+      return { ...view, ...lv, thisYear, pastYears: lv.yearRows.filter((/** @type {any} */ y) => y !== thisYear),
         afterShow: afterShowView(sec), encores: encoresView(sec) };
+    }
     default:
       return view;
   }

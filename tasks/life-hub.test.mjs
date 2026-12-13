@@ -665,6 +665,11 @@ test('live view: counts, stats and chart from synthetic months', () => {
   assert.equal(by['Longest gap'].sub, 'March 2025 to April 2026');
   assert.equal(by['Busiest year'].value, '2024');
   assert.deepEqual(v.yearRows.map((/** @type {any} */ y) => [y.year, y.total]), [['2026', 1], ['2025', 1], ['2024', 3]]);
+  assert.equal(v.thisYear.year, '2026', "this year's stubs lead the page");
+  assert.deepEqual(v.pastYears.map((/** @type {any} */ y) => y.year), ['2025', '2024']);
+  const jan = /** @type {any} */ (buildSection('live', { headline: { value: 0, unit: '', label: 'x' } }, new Date('2027-01-05'), list));
+  assert.equal(jan.thisYear, null, 'nothing yet this year: no this-year row');
+  assert.deepEqual(jan.pastYears.map((/** @type {any} */ y) => y.year), ['2026', '2025', '2024']);
   assert.equal(v.charts.length, 1);
   assert.deepEqual(v.charts[0].xTicks.map((/** @type {any} */ t) => t.label), ['2024', '2025', '2026']);
   assert.ok(v.charts[0].yTicks.every((/** @type {any} */ t) => /^\d+$/.test(t.label)));
