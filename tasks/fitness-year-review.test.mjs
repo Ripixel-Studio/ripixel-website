@@ -2,7 +2,7 @@
 // Run with `npm test` (node:test, no extra dependencies).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildYearReview } from './fitness-year-review.mjs';
+import { buildYearReview, ledgerSpan } from './fitness-year-review.mjs';
 import { storyContext } from './fitness-roundup-story.mjs';
 
 /** @param {string} slug @param {string} startTime @param {any} [extra] */
@@ -122,5 +122,20 @@ describe('year in review: bookends, time of day, off the clock', () => {
     const r3 = buildYearReview(empty, ctx);
     assert.equal(r3.bookends, null);
     assert.equal(r3.clock, null);
+  });
+});
+
+describe('the ledger: from what to what', () => {
+  const ev = (/** @type {number} */ value, /** @type {number|null} */ prev) => ({ value, prev });
+  test('broken once: from the best before it, not from itself', () => {
+    assert.deepEqual(ledgerSpan([ev(354, 367)], 'seconds'), { from: '6:07', to: '5:54' });
+  });
+  test('broken several times: from the best before the first break to the last', () => {
+    assert.deepEqual(ledgerSpan([ev(100, 90), ev(105, 100), ev(110, 105)], 'kg'), { from: '90 kg', to: '110 kg' });
+  });
+  test('nothing before it (a first) or a stale previous on the wrong side: just the value, no arrow', () => {
+    assert.deepEqual(ledgerSpan([ev(354, null)], 'seconds'), { from: '', to: '5:54', first: true });
+    assert.deepEqual(ledgerSpan([ev(354, 300)], 'seconds'), { from: '', to: '5:54' });
+    assert.deepEqual(ledgerSpan([ev(12, 12)], 'kg'), { from: '', to: '12 kg' });
   });
 });

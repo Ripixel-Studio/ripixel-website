@@ -334,6 +334,7 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 .yr-tour__time { display: flex; flex-direction: column; align-items: flex-end; font: 400 clamp(20px, 1.6vw, 28px)/1 var(--f-disp); color: var(--type, var(--paper-4)); }
 .yr-tour__row:hover .yr-tour__time { color: inherit; }
 .yr-tour__time small { font: 10px var(--f-mono); color: var(--paper-4); opacity: .65; }
+.yr-tour__note { display: block; width: fit-content; margin-top: 4px; padding: 1px 6px; font: 700 10px var(--f-mono); letter-spacing: .06em; font-style: normal; text-transform: uppercase; color: var(--ink); background: var(--ink-yellow); }
 .yr-tour__pb:not(:empty) { justify-self: center; display: grid; place-items: center; width: 2.4em; height: 2.4em; font: 400 14px var(--f-disp); background: var(--ink-yellow); color: var(--ink); border: 2px solid var(--paper-4); border-radius: 50%; transform: rotate(12deg); }
 .yr-tour__foot { position: relative; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--paper-4); font: 700 10px var(--f-mono); letter-spacing: .24em; }
 .yr--moving .yr-tour .yr-tour__item { opacity: 0; transform: translateX(-14px); }
@@ -762,3 +763,4 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
   .yr-book:nth-child(3n+2) { height: 300px; } .yr-book:nth-child(3n) { height: 262px; }
   .yr-book b { font-size: 15px; }
 }
+.yr-ledger__ft small { font: 700 9px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; padding: 0 4px; background: var(--ink-yellow); color: var(--ink); }

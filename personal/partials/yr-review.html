@@ -208,7 +208,7 @@
         <li class="yr-tour__item {{typeClass}}" style="--i: {{@index}}">
           <a class="yr-tour__row" href="{{href}}">
             <span class="yr-tour__date"><b>{{day}}</b>{{month}}</span>
-            <span class="yr-tour__name">{{title}}<small>{{#if place}}{{place}} · {{/if}}{{sub}}</small></span>
+            <span class="yr-tour__name">{{title}}<small>{{#if place}}{{place}} · {{/if}}{{sub}}</small>{{#if pbNote}}<em class="yr-tour__note">{{pbNote}}</em>{{/if}}</span>
             <span class="yr-tour__time">{{time}}{{#if pace}}<small>{{pace}}</small>{{/if}}</span>
             <span class="yr-tour__pb">{{#if pb}}PB{{/if}}</span>
           </a>
@@ -343,7 +343,7 @@
             <span class="yr-drawer__pull" aria-hidden="true"><span class="yr-drawer__open">open the drawer ↓</span><span class="yr-drawer__close">close it ↑</span></span>
           </summary>
           <ol class="yr-ledger__rows">
-            {{#each rows}}<li><a href="{{href}}"><span class="yr-ledger__name">{{name}}</span><span class="yr-ledger__count">×{{count}}</span><span class="yr-ledger__ft">{{from}} → <b>{{to}}</b></span><span class="yr-ledger__what">{{#if metrics}}{{metrics}}{{else}}{{what}}{{/if}}</span></a></li>{{/each}}
+            {{#each rows}}<li><a href="{{href}}"><span class="yr-ledger__name">{{name}}</span><span class="yr-ledger__count">×{{count}}</span><span class="yr-ledger__ft">{{#if from}}{{from}} → {{else}}{{#if first}}<small>first</small> {{/if}}{{/if}}<b>{{to}}</b></span><span class="yr-ledger__what">{{#if metrics}}{{metrics}}{{else}}{{what}}{{/if}}</span></a></li>{{/each}}
           </ol>
         </details>
         {{/each}}

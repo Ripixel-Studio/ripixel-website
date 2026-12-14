@@ -527,6 +527,25 @@ function show(v, unit) {
 }
 
 /**
+ * A ledger row's "from → to": from the best before the year's first break (the record's
+ * previous value, when it is on the worse side of the new one; a stale or missing one is
+ * left out) to the last value of the year. No earlier best, or the same number: from is ''
+ * and the row shows only where it ended; a single break with no previous at all is the
+ * first time on record (`first`).
+ * @param {{ value: number, prev: number|null }[]} list  the year's breaks, oldest first
+ * @param {string} unit
+ */
+export function ledgerSpan(list, unit) {
+  const lower = unit === 'seconds';
+  const first = list[0], last = list[list.length - 1];
+  const prev = first?.prev;
+  const before = typeof prev === 'number' && Number.isFinite(prev) && prev > 0 && (lower ? prev > first.value : prev < first.value) ? prev : null;
+  const fromV = before ?? first.value;
+  const to = show(last.value, unit), from = show(fromV, unit);
+  return { from: from === to ? '' : from, to, ...(prev == null && list.length === 1 ? { first: true } : {}) };
+}
+
+/**
  * The PB chapter.
  *   featured: the records worth following through the year (the run distances, and the
  *     heaviest lifts by their 1RM), each as a step line from where the year started to where
@@ -573,10 +592,13 @@ function buildPbChapter(ev, start, end, byMonth) {
   const lastT = (/** @type {any[]} */ ss) => Math.max(...ss.map((x) => x.list[x.list.length - 1].t));
   const gymRows = [...byExercise.entries()].map(([name, ss]) => {
     const sorted = ss.sort((a, b) => metricOrder.indexOf(a.metricKey) - metricOrder.indexOf(b.metricKey));
-    const head = sorted.filter((s) => s.metricKey === 'heaviest' || s.metricKey === '1rm').sort((a, b) => b.count - a.count)[0] || sorted[0];
+    // the row leads with a weight that moved; else any metric that moved (reps, volume); else the weight
+    const moved = (/** @type {any} */ s) => Boolean(ledgerSpan(s.list, s.unit).from);
+    const weights = sorted.filter((s) => s.metricKey === 'heaviest' || s.metricKey === '1rm').sort((a, b) => b.count - a.count);
+    const head = weights.find(moved) || sorted.find(moved) || weights[0] || sorted[0];
     return {
       name, family: familyOf(name), count: ss.reduce((n, s) => n + s.count, 0), gain: head.gain, t: lastT(ss),
-      from: show(head.first, head.unit), to: show(head.last, head.unit), what: metricWord[head.metricKey] || head.metric.toLowerCase(),
+      ...ledgerSpan(head.list, head.unit), what: metricWord[head.metricKey] || head.metric.toLowerCase(),
       metrics: sorted.map((s) => `${metricWord[s.metricKey] || s.metric.toLowerCase()} ×${s.count}`).join(' · '),
       href: `/life/activity/${head.list[head.list.length - 1].slug}`,
     };
@@ -587,7 +609,7 @@ function buildPbChapter(ev, start, end, byMonth) {
       rows = gymRows.filter((r) => r.family === g.key);
     } else {
       rows = series.filter((s) => s.group === g.key || (g.key === 'other' && !['run', 'ride', 'hyrox', 'strength'].includes(s.group))).map((s) => ({
-        name: s.name, count: s.count, gain: s.gain, t: lastT([s]), from: show(s.first, s.unit), to: show(s.last, s.unit), what: s.metric.toLowerCase(), metrics: '',
+        name: s.name, count: s.count, gain: s.gain, t: lastT([s]), ...ledgerSpan(s.list, s.unit), what: s.metric.toLowerCase(), metrics: '',
         href: `/life/activity/${s.list[s.list.length - 1].slug}`, order: s.label.order,
       }));
     }
@@ -598,7 +620,7 @@ function buildPbChapter(ev, start, end, byMonth) {
     const latest = [...rows].filter((r) => r !== mostBroken && r !== leap).sort((a, b) => b.t - a.t)[0];
     const callouts = [
       { kind: 'most', label: 'most broken', name: mostBroken.name, value: `×${mostBroken.count}`, href: mostBroken.href },
-      leap && { kind: 'leap', label: 'biggest jump', name: leap.name, value: `${leap.from} → ${leap.to}`, href: leap.href },
+      leap && { kind: 'leap', label: 'biggest jump', name: leap.name, value: leap.from ? `${leap.from} → ${leap.to}` : leap.to, href: leap.href },
       latest && { kind: 'latest', label: 'latest', name: latest.name, value: `${dm(latest.t)} · ${latest.to}`, href: latest.href },
     ].filter(Boolean);
     const n = rows.reduce((t, x) => t + x.count, 0);
