@@ -80,7 +80,7 @@ describe('the deck model', () => {
     const f = (/** @type {string} */ name, /** @type {string} */ from) => ({ name, from, to: from, d: 'M0,0', w: 300, h: 120 });
     assert.deepEqual(pickProgressions([f('5K', '25:00'), f('10K', '50:00'), f('MARATHON', '4:00:00'), f('Squat', '80 kg')]).map((x) => x.name), ['5K', 'MARATHON', 'Squat']);
   });
-  test('twelve scenes when everything is there, Off the clock before Next issue', () => {
+  test('every scene when everything is there, Off the clock before Next issue', () => {
     const full = yearDeckModel({ ...withRaces, offClock: { numbers: [{ key: 'tracks', value: 5510, display: '5,510', label: 'tracks played' }], saw: ['Wankernomics'], notables: [] } });
     assert.deepEqual(full.cards.map((c) => c.id), ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'pbs', 'mix', 'awards', 'offclock', 'next']);
     const off = full.cards.find((c) => c.id === 'offclock');
@@ -295,5 +295,59 @@ describe('final review fixes', () => {
       upcoming: [{ title: 'Next Year Race', start: '2027-02-01T09:00:00Z', kind: 'race' }, { title: 'Two Years On', start: '2028-03-01T09:00:00Z', kind: 'race' }],
     });
     assert.deepEqual(r.upcoming.map((/** @type {any} */ u) => u.title), ['Next Year Race']);
+  });
+});
+
+describe('the regulars in the reel: Hyrox on its own card, the rest together', () => {
+  const seg = (/** @type {boolean} */ isRun, /** @type {number} */ left) => ({ label: isRun ? 'Run' : 'SkiErg', isRun, time: '4:00', left, w: 5 });
+  const lane = (/** @type {string} */ title, /** @type {string} */ time, /** @type {number} */ width) => ({ title, sub: "Open Men's Solo", date: '28 Mar', time, width, segs: [seg(true, 0), seg(false, 6)], run: '40:00', stations: '30:00', rox: '6:00' });
+  const hyrox = { kind: 'hyrox', name: 'Hyrox', count: 3, typeClass: 'fit-type--hyrox', blurb: '3 races.', ticks: [{ label: '15′', left: 20 }],
+    lanes: [lane('Hyrox London Olympia', '1:23:47', 93), lane('Hyrox Rome', '1:12:34', 80), lane('Hyrox Birmingham', '1:15:02', 84)],
+    stations: Array.from({ length: 8 }, (_, i) => ({ label: `S${i}`, time: '3:49', where: 'Birmingham' })) };
+  const parkrun = { kind: 'parkrun', name: 'parkrun', count: 32, typeClass: 'fit-type--run', blurb: '32 Saturdays.', best: '22:10', bestWhen: 'Newark · 4 Apr', avg: '24:15',
+    courses: [{ name: 'Newark', n: 27 }], dots: [{ left: 0, bottom: 40, best: false, pb: false, off: false }, { left: 50, bottom: 100, best: true, pb: true, off: false }] };
+  const club = { kind: 'club', name: 'Bingham Sunday Running Club', count: 26, typeClass: 'fit-type--run', blurb: '26 Sundays.',
+    weeks: [{ on: true, i: 0 }, { on: false, i: 1 }], stats: [{ label: 'together', value: '88 km' }] };
+  const streak = { kind: 'streak', name: '100 Press Ups', count: 30, typeClass: 'fit-type--strength', blurb: 'Every day of September.', streak: { len: 30, whole: true, label: '30 / 30' },
+    months: [{ label: 'September', lead: [{}], cells: [{ d: 1, done: true, i: 1 }, { d: 2, done: false, i: 2 }] }] };
+  const race = { kind: 'run', name: 'Rasselbock Run', count: 4, typeClass: 'fit-type--run', blurb: '4 editions.', editions: [{ edition: 'Winter', time: '5:59:35' }] };
+  const review = { year: 2026, nextYear: 2027, series: [hyrox, parkrun, race, streak, club] };
+
+  test('after race day and before the PBs, as on the page', () => {
+    const ids = yearDeckModel({ ...review, races: { tickets: [{ title: 'x' }] }, pbs: { total: 3, featured: [] } }).cards.map((c) => c.id);
+    assert.deepEqual(ids.slice(ids.indexOf('races'), ids.indexOf('pbs') + 1), ['races', 'hyrox', 'regulars', 'pbs']);
+  });
+
+  test('hyrox: every race a lane of runs and stations, the fastest marked, the best at each station', () => {
+    const h = yearDeckModel(review).cards.find((c) => c.id === 'hyrox');
+    assert.equal(h.label, 'Hyrox');
+    assert.equal(h.count, 3);
+    assert.deepEqual(h.lanes.map((l) => l.fastest), [false, true, false]);
+    assert.deepEqual(h.lanes[0].segs, [{ isRun: true, left: 0, w: 5 }, { isRun: false, left: 6, w: 5 }]);
+    assert.equal(h.lanes[0].width, 93);
+    assert.equal(h.stations.length, 8);
+    assert.deepEqual(h.best, { title: 'Hyrox Rome', time: '1:12:34' });
+  });
+
+  test('the regulars: parkrun, the club, the streak and the repeat races, in that order', () => {
+    const r = yearDeckModel(review).cards.find((c) => c.id === 'regulars');
+    assert.equal(r.label, 'The regulars');
+    assert.equal(r.parkrun.count, 32);
+    assert.equal(r.parkrun.best, '22:10');
+    assert.deepEqual(r.parkrun.dots[1], { left: 50, bottom: 100, best: true, pb: true, off: false });
+    assert.equal(r.club.name, 'Bingham Sunday Running Club');
+    assert.deepEqual(r.club.weeks, [true, false]);
+    assert.equal(r.streak.label, '30 / 30');
+    assert.deepEqual(r.streak.cells, [{ d: 1, done: true }, { d: 2, done: false }]);
+    assert.equal(r.streak.lead, 1);
+    assert.deepEqual(r.races, [{ name: 'Rasselbock Run', count: 4 }]);
+  });
+
+  test('no series: neither card; only Hyrox: no regulars card; one race at Hyrox: no Hyrox card', () => {
+    assert.ok(!yearDeckModel({ ...review, series: [] }).cards.some((c) => ['hyrox', 'regulars'].includes(c.id)));
+    const only = yearDeckModel({ ...review, series: [hyrox] }).cards.map((c) => c.id);
+    assert.ok(only.includes('hyrox') && !only.includes('regulars'));
+    const one = yearDeckModel({ ...review, series: [{ ...hyrox, count: 1, lanes: hyrox.lanes.slice(0, 1) }, parkrun] }).cards.map((c) => c.id);
+    assert.ok(!one.includes('hyrox') && one.includes('regulars'));
   });
 });

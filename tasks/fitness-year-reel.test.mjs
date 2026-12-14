@@ -5,7 +5,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { FPS, BEAT, STORY_MAX, SCENE_BEATS, timeline, totalFrames, storyParts } from '../reel/timeline.mjs';
 
-const IDS = ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'pbs', 'mix', 'awards', 'offclock', 'next'];
+const IDS = ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'hyrox', 'regulars', 'pbs', 'mix', 'awards', 'offclock', 'next'];
 const deckOf = (/** @type {string[]} */ ids) => ({ cards: ids.map((id, i) => ({ id, n: i + 1, outOf: ids.length })) });
 
 describe('the reel timeline', () => {
@@ -15,10 +15,10 @@ describe('the reel timeline', () => {
     assert.equal(STORY_MAX, 1740);
     assert.deepEqual(Object.keys(SCENE_BEATS), IDS);
   });
-  test('a full year: twelve scenes back to back, 77 s, every scene on the beat', () => {
+  test('a full year: fourteen scenes back to back, 92 s, every scene on the beat', () => {
     const tl = timeline(deckOf(IDS));
     assert.deepEqual(tl.map((s) => s.id), IDS);
-    assert.equal(totalFrames(tl), 2310);
+    assert.equal(totalFrames(tl), 2760);
     assert.ok(tl.every((s) => s.frames % BEAT === 0));
     assert.equal(tl[0].from, 0);
     for (let i = 1; i < tl.length; i++) assert.equal(tl[i].from, tl[i - 1].from + tl[i - 1].frames);

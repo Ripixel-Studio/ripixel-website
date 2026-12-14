@@ -7,6 +7,8 @@ import { Days } from './days.jsx';
 import { Arc } from './arc.jsx';
 import { Clock } from './clock.jsx';
 import { Races } from './races.jsx';
+import { Hyrox } from './hyrox.jsx';
+import { Regulars } from './regulars.jsx';
 import { Pbs } from './pbs.jsx';
 import { Mix } from './mix.jsx';
 import { Awards } from './awards.jsx';
@@ -21,6 +23,8 @@ export const SCENES = {
   arc: Arc,
   clock: Clock,
   races: Races,
+  hyrox: Hyrox,
+  regulars: Regulars,
   pbs: Pbs,
   mix: Mix,
   awards: Awards,

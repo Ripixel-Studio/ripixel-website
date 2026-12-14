@@ -192,6 +192,41 @@ export function yearDeckModel(review, opts = {}) {
       parkrun: races?.parkrun ? { count: Number(races.parkrun.count) || 0, best: String(races.parkrun.best || ''), courses: Number(races.parkrun.courses) || 0 } : null,
     });
   }
+  // The regulars (the page's chapter 06): Hyrox on its own card when there was more than
+  // one; parkrun, the club, the streak and the repeat races together on the next.
+  const series = Array.isArray(review?.series) ? review.series : [];
+  const hy = series.find((/** @type {any} */ x) => x?.kind === 'hyrox');
+  if (hy && Array.isArray(hy.lanes) && hy.lanes.length >= 2) {
+    const secs = (/** @type {string} */ t) => String(t || '').split(':').reduce((a, v) => a * 60 + (Number(v) || 0), 0) || Infinity;
+    const fastest = hy.lanes.reduce((b, l, i) => (secs(l.time) < secs(hy.lanes[b].time) ? i : b), 0);
+    cards.push({
+      id: 'hyrox', label: 'Hyrox', count: Number(hy.count) || hy.lanes.length, blurb: String(hy.blurb || ''),
+      lanes: hy.lanes.slice(0, 6).map((/** @type {any} */ l, /** @type {number} */ i) => ({
+        title: clip(String(l.title || '').replace(/^Hyrox /, ''), 24), sub: clip(l.sub, 30), date: String(l.date || ''), time: String(l.time || ''), width: Number(l.width) || 0, fastest: i === fastest,
+        segs: (l.segs || []).map((/** @type {any} */ g) => ({ isRun: !!g.isRun, left: Number(g.left) || 0, w: Number(g.w) || 0 })),
+      })),
+      stations: (hy.stations || []).slice(0, 8).map((/** @type {any} */ x) => ({ label: String(x.label || ''), time: String(x.time || ''), where: String(x.where || '') })),
+      best: { title: String(hy.lanes[fastest].title || ''), time: String(hy.lanes[fastest].time || '') },
+    });
+  }
+  const pk = series.find((/** @type {any} */ x) => x?.kind === 'parkrun');
+  const club = series.find((/** @type {any} */ x) => x?.kind === 'club');
+  const streak = series.find((/** @type {any} */ x) => x?.kind === 'streak');
+  const repeats = series.filter((/** @type {any} */ x) => x?.kind === 'run' && Number(x.count) >= 2);
+  if (pk || club || streak || repeats.length) {
+    const month = streak?.months?.[0];
+    cards.push({
+      id: 'regulars', label: 'The regulars',
+      parkrun: pk ? { count: Number(pk.count) || 0, best: String(pk.best || ''), bestWhen: String(pk.bestWhen || ''), avg: String(pk.avg || ''),
+        courses: (pk.courses || []).length, home: String(pk.courses?.[0]?.name || ''),
+        dots: (pk.dots || []).map((/** @type {any} */ d) => ({ left: Number(d.left) || 0, bottom: Number(d.bottom) || 0, best: !!d.best, pb: !!d.pb, off: !!d.off })) } : null,
+      club: club ? { name: clip(club.name, 34), count: Number(club.count) || 0, weeks: (club.weeks || []).map((/** @type {any} */ w) => !!w.on),
+        stats: (club.stats || []).slice(0, 3).map((/** @type {any} */ x) => ({ label: String(x.label || ''), value: String(x.value || '') })) } : null,
+      streak: streak && month ? { name: clip(streak.name, 30), label: String(streak.streak?.label || ''), month: String(month.label || ''), lead: (month.lead || []).length,
+        cells: (month.cells || []).map((/** @type {any} */ c) => ({ d: Number(c.d) || 0, done: !!c.done })), blurb: clip(streak.blurb, 60) } : null,
+      races: repeats.slice(0, 3).map((/** @type {any} */ x) => ({ name: clip(x.name, 28), count: Number(x.count) || 0 })),
+    });
+  }
   const pbs = review?.pbs;
   if (pbs && Number(pbs.total) > 0) {
     cards.push({
