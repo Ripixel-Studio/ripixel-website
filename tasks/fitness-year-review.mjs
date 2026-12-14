@@ -64,7 +64,8 @@ const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 /**
  * @param {any} file  the year's roundup file
  * @param {{ list: { e: any, t: number }[], files: Map<string, any>, moments: any[], keys: Set<string>, showPhotos: boolean }} ctx  storyContext
- * @param {{ upcoming?: any[], roundupHref?: (key: string) => string, period?: any }} [opts]  period: the year's life sidecar (Off the clock)
+ * @param {{ upcoming?: any[], roundupHref?: (key: string) => string, period?: any, shelf?: any[] }} [opts]  period: the year's life sidecar (Off the clock);
+ *   shelf: the hub's finished books (life/index.json reading.shelf), the year's books and their count
  */
 export function buildYearReview(file, ctx, opts = {}) {
   const r = file?.roundup || {};
@@ -372,7 +373,7 @@ export function buildYearReview(file, ctx, opts = {}) {
   const clockFace = inYear.length ? { hours: byHour, band: { key: topBand.key, label: topBand.label, pct: Math.round((inBand(topBand) / inYear.length) * 100) } } : null;
 
   return {
-    bookends, clock: clockFace, offClock: offTheClock(opts.period), offParts: offTheClockParts(opts.period),
+    bookends, clock: clockFace, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
     year, nextYear: year + 1, cover, numbers, arc, days: { cols: dayCols, active: activeDays, legend: legendOf(inYear) },
     stars, hasStars: stars.length > 0, film: { reels, count: frames.length, from: frames[0]?.date || '' }, hasFilm: frames.length >= 6,
     months, races: { tickets: raceTickets, parkrun: parkrunStrip, count: races.length, slower, tour: raceYear.tour }, series: raceYear.series, hasSeries: raceYear.hasSeries,

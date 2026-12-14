@@ -727,11 +727,11 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 .yr-pod { font: 700 13px var(--f-mono); padding: 6px 10px; border: 2.5px solid var(--ink); background: var(--paper-4); box-shadow: 3px 3px 0 var(--ink-blue); }
 
 /* the shelf: a spine per book, standing on a plank */
-.yr-shelf { margin: 0; padding: 0 8px; list-style: none; display: flex; align-items: flex-end; gap: 6px; min-height: 350px; border-bottom: 10px solid var(--ink); overflow-x: auto; }
+.yr-shelf { margin: 0; padding: 0 8px; list-style: none; display: flex; align-items: flex-end; gap: 5px; min-height: 350px; border-bottom: 10px solid var(--ink); overflow-x: auto; }
 .yr-book {
   flex: 0 0 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
   writing-mode: vertical-rl; transform: rotate(180deg);
-  height: 300px; width: clamp(56px, 6vw, 74px); padding: 14px 10px; box-sizing: border-box; overflow: hidden;
+  height: 300px; flex: 1 1 0; min-width: 44px; max-width: 74px; padding: 14px 10px; box-sizing: border-box; overflow: hidden;
   background: var(--ink-green); color: var(--paper-4); border: 3px solid var(--ink);
 }
 .yr-book:nth-child(3n+2) { height: 330px; } .yr-book:nth-child(3n) { height: 280px; }
@@ -758,7 +758,7 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
   .yr-channels li { grid-template-columns: minmax(0, 1fr) auto; }
   .yr-channels i { grid-column: 1 / -1; grid-row: 2; }
   .yr-shelf { min-height: 300px; gap: 4px; }
-  .yr-book { width: 52px; padding: 10px 6px; gap: 4px; height: 280px; }
+  .yr-book { flex: 0 0 52px; padding: 10px 6px; gap: 4px; height: 280px; }
   .yr-book:nth-child(3n+2) { height: 300px; } .yr-book:nth-child(3n) { height: 262px; }
   .yr-book b { font-size: 15px; }
 }

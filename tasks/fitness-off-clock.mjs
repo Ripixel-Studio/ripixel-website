@@ -18,16 +18,40 @@ const n = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))
 export const clip = (s, max) => { const t = String(s ?? '').trim(); return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t; };
 
 /**
+ * The books finished in a year, from the hub's shelf (life/index.json sections.reading.shelf,
+ * the list /life/reading draws), earliest first. The sidecar only names a few notable books,
+ * some still being heard, so when the shelf has the year it is the list and the count.
+ * "(Dramatized Adaptation)" goes; "(Part 1 of 2)" becomes part "1/2".
+ * @param {{ shelf?: any[], year?: number }} [opts]
+ * @returns {{ title: string, by: string, part: string, month: string }[]}
+ */
+export function finishedIn(opts = {}) {
+  const y = String(opts.year ?? '');
+  if (!/^\d{4}$/.test(y) || !Array.isArray(opts.shelf)) return [];
+  return opts.shelf
+    .filter((b) => b && String(b.finished ?? '').startsWith(`${y}-`) && String(b.title ?? '').trim())
+    .map((b, i) => ({ b, i }))
+    .sort((a, c) => String(a.b.finished).localeCompare(String(c.b.finished)) || a.i - c.i)
+    .map(({ b }) => {
+      let title = String(b.title).replace(/\s*\((?:Dramati[sz]ed Adaptation|Unabridged)\)/gi, '').trim();
+      const part = /\s*\(Part (\d+) of (\d+)\)/i.exec(title);
+      if (part) title = title.replace(part[0], '').trim();
+      return { title, by: String(b.by ?? '').trim(), part: part ? `${part[1]}/${part[2]}` : '', month: String(b.finished).slice(0, 7) };
+    });
+}
+
+/**
  * @param {any} period  the year's sidecar, or nothing
+ * @param {{ shelf?: any[], year?: number }} [opts]  the hub shelf, for the year's books
  * @returns {{ numbers: { key: string, value: number, display: string, label: string }[], saw: string[], notables: { kind: string, title: string }[] } | null}
  */
-export function offTheClock(period) {
+export function offTheClock(period, opts = {}) {
   if (!period || typeof period !== 'object') return null;
   const t = (/** @type {string} */ name) => period?.[name]?.totals || {};
   const rows = [
     ['tracks', n(t('listening').tracks), 'tracks played'],
     ['podcasts', n(t('listening').podcastEpisodes), 'podcast episodes'],
-    ['books', n(t('reading').books), 'books finished'],
+    ['books', finishedIn(opts).length || n(t('reading').books), 'books finished'],
     ['films', n(t('watching').films), 'films watched'],
     ['cinema', n(t('watching').cinema), 'trips to the cinema'],
   ];
@@ -66,8 +90,9 @@ const numbersOf = (rows) => rows.filter(([, v]) => v > 0)
  * no count, the sidecar has no total). A part with nothing in it is null; no sidecar, or
  * an empty one, is null.
  * @param {any} period
+ * @param {{ shelf?: any[], year?: number }} [opts]  the hub shelf: the year's books, when it has them
  */
-export function offTheClockParts(period) {
+export function offTheClockParts(period, opts = {}) {
   if (!period || typeof period !== 'object') return null;
   const t = (/** @type {string} */ name) => period?.[name]?.totals || {};
   const w = t('watching'), l = t('listening'), r = t('reading');
@@ -89,9 +114,12 @@ export function offTheClockParts(period) {
   const listeningNumbers = numbersOf([['tracks', n(l.tracks), 'tracks played'], ['podcasts', n(l.podcastEpisodes), 'podcast episodes']]);
   const listening = listeningNumbers.length || artists.length || podcasts.length ? { numbers: listeningNumbers, artists, podcasts } : null;
 
-  const books = notablesOf(period.reading, ['book', 'audiobook'])
-    .map((x) => ({ title: clip(x.title, 44), by: clip(x.by, 32), kind: KIND[x.kind] || '', month: monthOf(x.month) })).slice(0, 8);
-  const readingNumbers = numbersOf([['books', n(r.books), 'books finished']]);
+  const shelf = finishedIn(opts);
+  const books = shelf.length
+    ? shelf.map((x) => ({ title: clip(x.title, 40), by: clip(x.by, 32), part: x.part, kind: 'audiobook', month: monthOf(x.month) })).slice(0, 30)
+    : notablesOf(period.reading, ['book', 'audiobook'])
+      .map((x) => ({ title: clip(x.title, 44), by: clip(x.by, 32), part: '', kind: KIND[x.kind] || '', month: monthOf(x.month) })).slice(0, 8);
+  const readingNumbers = numbersOf([['books', shelf.length || n(r.books), 'books finished']]);
   const reading = readingNumbers.length || books.length ? { numbers: readingNumbers, books } : null;
 
   const shows = notablesOf(period.live ?? period.outings, ['gig', 'show', 'event'])

@@ -442,7 +442,7 @@
       {{#if numbers.length}}<ol class="yr-offnums">{{#each numbers}}<li class="yr-offnum" style="--i: {{@index}}"><b data-count="{{value}}" data-display="{{display}}">{{display}}</b><span>{{label}}</span></li>{{/each}}</ol>{{/if}}
       {{#if books.length}}
       <ol class="yr-shelf" aria-label="On the shelf">
-        {{#each books}}<li class="yr-book" style="--i: {{@index}}"><b>{{title}}</b>{{#if by}}<small>{{by}}</small>{{/if}}</li>{{/each}}
+        {{#each books}}<li class="yr-book" style="--i: {{@index}}" title="{{title}}{{#if part}} (part {{part}}){{/if}}{{#if by}}, {{by}}{{/if}}, {{month}}"><b>{{title}}</b>{{#if by}}<small>{{#if part}}{{part}} · {{/if}}{{by}}</small>{{/if}}</li>{{/each}}
       </ol>
       {{/if}}
     </div>

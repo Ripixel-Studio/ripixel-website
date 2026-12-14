@@ -555,7 +555,7 @@ export function tagBreakdown(r, entries = []) {
 /**
  * Everything `personal/templates/roundup.html` renders, as plain data.
  * @param {{ key: string, previousKey?: string, roundup: any }} file
- * @param {{ byKey: Map<string, any>, neighbours: Map<string, any>, activitySlugs: Set<string>, showPhotoGallery: boolean, lifePeriods?: Record<string, any>, entries?: any[], story?: ReturnType<typeof storyContext>, upcoming?: any[] }} ctx
+ * @param {{ byKey: Map<string, any>, neighbours: Map<string, any>, activitySlugs: Set<string>, showPhotoGallery: boolean, lifePeriods?: Record<string, any>, bookShelf?: any[], entries?: any[], story?: ReturnType<typeof storyContext>, upcoming?: any[] }} ctx
  *   `story`: the shared highlights context (tasks/fitness-roundup-story.mjs); without it the page has no story blocks
  */
 export function buildRoundupView(file, ctx) {
@@ -680,7 +680,7 @@ export function buildRoundupView(file, ctx) {
     indexUrl: ROUNDUPS_INDEX_URL,
     periodStart: r.periodStart || '', sessionCount: num(r.totalActivities),
     story: ctx.story ? buildStory(file, type, ctx.story) : null,
-    review: ctx.story && type === 'year' ? buildYearReview(file, ctx.story, { upcoming: ctx.upcoming || [], period: ctx.lifePeriods?.[key] }) : null,
+    review: ctx.story && type === 'year' ? buildYearReview(file, ctx.story, { upcoming: ctx.upcoming || [], period: ctx.lifePeriods?.[key], shelf: ctx.bookShelf }) : null,
   };
 }
 
@@ -844,6 +844,7 @@ export function fitnessRoundupViewsTask() {
         activitySlugs,
         showPhotoGallery: Boolean(index.profile?.showPhotoGallery),
         lifePeriods: g.lifePeriods || {},
+        bookShelf: g.lifeIndex?.sections?.reading?.shelf || [],
         upcoming: Array.isArray(g.fitnessEvents?.events) ? g.fitnessEvents.events : [],
         entries: Array.isArray(index.activities) ? index.activities : [],
         // Highlights: every activity file, the index, and the calendar's past Fitness Events (Jarvis).

@@ -27,7 +27,7 @@ async function deckFromCache(/** @type {string} */ year) {
   const { loadFitnessData } = await import('../tasks/fitness-fetch.mjs');
   const { yearReviewsFor, yearDeckModel } = await import('../tasks/fitness-year-share.mjs');
   const data = await loadFitnessData({ env: { ...process.env, FITNESS_DATA_SOURCE: 'cache' } });
-  const g = { fitnessIndex: data.index, fitnessActivities: data.activities, fitnessRoundups: data.roundups, fitnessEvents: data.events, lifePeriods: data.lifePeriods };
+  const g = { fitnessIndex: data.index, fitnessActivities: data.activities, fitnessRoundups: data.roundups, fitnessEvents: data.events, lifePeriods: data.lifePeriods, lifeIndex: data.lifeIndex };
   const key = `year-${year}`;
   // A year FitGlue has not written yet: a bare file with its dates, as the preview fetch makes.
   const file = data.roundups.find((/** @type {any} */ f) => f.key === key)

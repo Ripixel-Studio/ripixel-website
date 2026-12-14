@@ -102,3 +102,33 @@ test('posters: at most 12, spread across the year (the first and the last kept),
   assert.equal(p.watching.posters[11].title, 'F29');
   assert.ok(new Set(p.watching.posters.map((x) => x.month)).size >= 8, 'many months');
 });
+
+describe('the year shelf comes from the books finished that year (the hub shelf)', () => {
+  const period = { reading: { totals: { books: 15 }, notable: [
+    { kind: 'audiobook', title: 'Still Listening', by: 'A. Author', month: '2026-12' },
+  ] } };
+  const shelf = [
+    { title: 'Late Book', by: 'B. Writer', finished: '2026-11', cover: 'https://m.media-amazon.com/images/I/a.jpg' },
+    { title: 'Fourth Wing (Part 1 of 2) (Dramatized Adaptation)', by: 'Rebecca Yarros', finished: '2026-04' },
+    { title: 'Fourth Wing (Part 2 of 2) (Dramatized Adaptation)', by: 'Rebecca Yarros', finished: '2026-04' },
+    { title: 'Last Year', by: 'C. Old', finished: '2025-12' },
+    { title: '', finished: '2026-05' },
+  ];
+
+  test('only books finished in the year, earliest first; a book still being heard is not on it', () => {
+    const p = offTheClockParts(period, { shelf, year: 2026 });
+    assert.deepEqual(p.reading.books.map((b) => b.title), ['Fourth Wing', 'Fourth Wing', 'Late Book']);
+    assert.deepEqual(p.reading.books.map((b) => b.part), ['1/2', '2/2', '']);
+    assert.equal(p.reading.books[2].month, 'Nov');
+  });
+
+  test('the count is the shelf, so the number and the spines agree (page and reel)', () => {
+    assert.equal(offTheClockParts(period, { shelf, year: 2026 }).reading.numbers[0].value, 3);
+    assert.equal(offTheClock(period, { shelf, year: 2026 }).numbers.find((x) => x.key === 'books').value, 3);
+  });
+
+  test('no shelf for the year: the sidecar as before', () => {
+    assert.equal(offTheClockParts(period, { shelf: [], year: 2026 }).reading.numbers[0].value, 15);
+    assert.equal(offTheClockParts(period).reading.books[0].title, 'Still Listening');
+  });
+});

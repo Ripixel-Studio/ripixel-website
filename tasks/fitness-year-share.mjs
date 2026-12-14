@@ -278,7 +278,7 @@ export function yearReviewsFor(g, yearFiles) {
     showPhotos: Boolean(index.profile?.showPhotoGallery),
   });
   const upcoming = Array.isArray(g.fitnessEvents?.events) ? g.fitnessEvents.events : [];
-  for (const f of yearFiles) out.set(f.key, buildYearReview(f, story, { upcoming, period: g.lifePeriods?.[f.key] }));
+  for (const f of yearFiles) out.set(f.key, buildYearReview(f, story, { upcoming, period: g.lifePeriods?.[f.key], shelf: g.lifeIndex?.sections?.reading?.shelf || [] }));
   return out;
 }
 
