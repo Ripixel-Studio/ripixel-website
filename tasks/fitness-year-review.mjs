@@ -498,6 +498,8 @@ function prEventsOf(inYear, fileOf) {
       if (!key || (label.group === 'hyrox' && !label.division)) continue;
       const value = num(rec.newValue ?? rec.value);
       if (!value) continue;
+      // a PB beats something: the first time on record (no previous value) is not one (James, 2026-12-15)
+      if (rec.previousValue == null) continue;
       out.push({ t: x.t, slug: x.e.slug, title: x.e.title || '', key, value, prev: rec.previousValue == null ? null : num(rec.previousValue), unit: String(rec.unit || ''), label });
     }
   }

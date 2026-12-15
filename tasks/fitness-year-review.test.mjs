@@ -17,6 +17,7 @@ const files = entries.map((e) => ({
   slug: e.slug, entry: e, isRace: Boolean(e.isRace),
   activity: { title: e.title, activityType: e.activityType, startTime: e.startTime, enrichments: e.slug === 'jan-gym' ? { personalRecords: { records: [
     { recordType: 'deadlift_1rm', newValue: 120, previousValue: 110, unit: 'kg' },
+    { recordType: 'squat_1rm', newValue: 80, unit: 'kg' }, // the first squat on record: not a PB
     { recordType: 'hybrid_race_hyrox_wall_balls', newValue: 200, unit: 'seconds' },
   ] } } : {} },
 }));
@@ -45,6 +46,10 @@ describe('year in review', () => {
     assert.equal(r.months.length, 12);
     assert.equal(r.months[0].sessions, 2);
     assert.equal(r.months[11].empty, true);
+  });
+  test('PBs: a first time on record is not a PB, so it is not counted or in the ledger', () => {
+    assert.equal(r.numbers.find((x) => x.key === 'pbs').value, 1);
+    assert.ok(!r.pbs.ledger.flatMap((g) => g.rows).some((row) => row.name === 'Squat'));
   });
   test('PBs: division-less hybrid race keys are left out; the ledger names the lift', () => {
     assert.equal(r.pbs.total, 1);
