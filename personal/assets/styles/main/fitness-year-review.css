@@ -358,6 +358,7 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
 .yr-hyrox__who { display: flex; flex-direction: column; text-decoration: none; }
 .yr-hyrox__who b { font: 400 clamp(18px, 1.5vw, 24px)/1.05 var(--f-disp); }
 .yr-hyrox__who small { font: 10px var(--f-mono); opacity: .7; }
+.yr-hyrox__fast { align-self: flex-start; margin: 3px 0 2px; padding: 1px 7px; font: 700 9px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; background: var(--ink-yellow); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink-magenta); transform: rotate(-2deg); }
 .yr-hyrox__who:hover b { text-decoration: underline; }
 .yr-hyrox__track { position: relative; display: block; height: 34px; margin-right: 5em; background: linear-gradient(90deg, var(--ink) var(--w), transparent var(--w)); border-block: 2px solid transparent; }
 .yr-hyrox__track i { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--ink); }

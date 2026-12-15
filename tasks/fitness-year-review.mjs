@@ -566,11 +566,12 @@ function buildPbChapter(ev, start, end, byMonth) {
   for (const e of ev) byKey.set(e.key, [...(byKey.get(e.key) || []), e]);
   const series = [...byKey.entries()].map(([key, list]) => {
     const l = list[0].label;
-    // Where the year started: the first value set in it (a break's "previous" can be a stale
-    // number from before the records began).
-    const first = list[0].value;
     const last = list[list.length - 1].value;
     const lower = list[0].unit === 'seconds';
+    // Where the year started: the best before its first break (that break's previous value),
+    // when it is on the worse side; a stale one from before the records began is not.
+    const prev = list[0].prev;
+    const first = typeof prev === 'number' && prev > 0 && (lower ? prev > list[0].value : prev < list[0].value) ? prev : list[0].value;
     return { key, list, label: l, name: l.name, metric: l.metric, metricKey: l.metricKey, group: l.group, unit: list[0].unit, first, last, count: list.length, gain: lower ? (first - last) / Math.max(1, first) : (last - first) / Math.max(1e-9, first), lower };
   });
 

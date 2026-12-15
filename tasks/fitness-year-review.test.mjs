@@ -18,6 +18,7 @@ const files = entries.map((e) => ({
   activity: { title: e.title, activityType: e.activityType, startTime: e.startTime, enrichments: e.slug === 'jan-gym' ? { personalRecords: { records: [
     { recordType: 'deadlift_1rm', newValue: 120, previousValue: 110, unit: 'kg' },
     { recordType: 'squat_1rm', newValue: 80, unit: 'kg' }, // the first squat on record: not a PB
+    { recordType: 'fastest_marathon', newValue: 17591, previousValue: 20883, unit: 'seconds' }, // broken once: 5:48:03 → 4:53:11
     { recordType: 'hybrid_race_hyrox_wall_balls', newValue: 200, unit: 'seconds' },
   ] } } : {} },
 }));
@@ -50,13 +51,17 @@ describe('year in review', () => {
   test('on last year: nothing to compare with, no tile', () => {
     assert.equal(r.vs, null);
   });
+  test('PBs: a progression broken once runs from the best before it, not from itself', () => {
+    const m = r.pbs.featured.find((x) => x.name === 'MARATHON');
+    assert.deepEqual([m.from, m.to, m.change], ['5:48:03', '4:53:11', '−54:52']);
+  });
   test('PBs: a first time on record is not a PB, so it is not counted or in the ledger', () => {
-    assert.equal(r.numbers.find((x) => x.key === 'pbs').value, 1);
+    assert.equal(r.numbers.find((x) => x.key === 'pbs').value, 2);
     assert.ok(!r.pbs.ledger.flatMap((g) => g.rows).some((row) => row.name === 'Squat'));
   });
   test('PBs: division-less hybrid race keys are left out; the ledger names the lift', () => {
-    assert.equal(r.pbs.total, 1);
-    assert.equal(r.pbs.ledger[0].rows[0].name, 'Deadlift');
+    assert.equal(r.pbs.total, 2);
+    assert.ok(r.pbs.ledger.flatMap((g) => g.rows).some((row) => row.name === 'Deadlift'));
   });
   test('weather and places from the sessions; next year lists only races', () => {
     assert.equal(r.out.weather.hot, 31);

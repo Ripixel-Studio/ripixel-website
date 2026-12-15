@@ -300,9 +300,9 @@ describe('final review fixes', () => {
 
 describe('the regulars in the reel: Hyrox on its own card, the rest together', () => {
   const seg = (/** @type {boolean} */ isRun, /** @type {number} */ left) => ({ label: isRun ? 'Run' : 'SkiErg', isRun, time: '4:00', left, w: 5 });
-  const lane = (/** @type {string} */ title, /** @type {string} */ time, /** @type {number} */ width) => ({ title, sub: "Open Men's Solo", date: '28 Mar', time, width, segs: [seg(true, 0), seg(false, 6)], run: '40:00', stations: '30:00', rox: '6:00' });
+  const lane = (/** @type {string} */ title, /** @type {string} */ time, /** @type {number} */ width, division = 'Solo') => ({ title, sub: `Open Men's ${division}`, division, date: '28 Mar', time, width, segs: [seg(true, 0), seg(false, 6)], run: '40:00', stations: '30:00', rox: '6:00' });
   const hyrox = { kind: 'hyrox', name: 'Hyrox', count: 3, typeClass: 'fit-type--hyrox', blurb: '3 races.', ticks: [{ label: '15′', left: 20 }],
-    lanes: [lane('Hyrox London Olympia', '1:23:47', 93), lane('Hyrox Rome', '1:12:34', 80), lane('Hyrox Birmingham', '1:15:02', 84)],
+    lanes: [lane('Hyrox London Olympia', '1:23:47', 93), lane('Hyrox Rome', '1:12:34', 80, 'Doubles'), lane('Hyrox Birmingham', '1:29:42', 99)],
     stations: Array.from({ length: 8 }, (_, i) => ({ label: `S${i}`, time: '3:49', where: 'Birmingham' })) };
   const parkrun = { kind: 'parkrun', name: 'parkrun', count: 32, typeClass: 'fit-type--run', blurb: '32 Saturdays.', best: '22:10', bestWhen: 'Newark · 4 Apr', avg: '24:15',
     courses: [{ name: 'Newark', n: 27 }], dots: [{ left: 0, bottom: 40, best: false, pb: false, off: false }, { left: 50, bottom: 100, best: true, pb: true, off: false }] };
@@ -322,11 +322,17 @@ describe('the regulars in the reel: Hyrox on its own card, the rest together', (
     const h = yearDeckModel(review).cards.find((c) => c.id === 'hyrox');
     assert.equal(h.label, 'Hyrox');
     assert.equal(h.count, 3);
-    assert.deepEqual(h.lanes.map((l) => l.fastest), [false, true, false]);
+    // fastest per division: a doubles time is not a solo one
+    assert.deepEqual(h.lanes.map((l) => l.fastest), ['FASTEST SOLO', 'FASTEST DOUBLES', '']);
     assert.deepEqual(h.lanes[0].segs, [{ isRun: true, left: 0, w: 5 }, { isRun: false, left: 6, w: 5 }]);
     assert.equal(h.lanes[0].width, 93);
     assert.equal(h.stations.length, 8);
-    assert.deepEqual(h.best, { title: 'Hyrox Rome', time: '1:12:34' });
+    assert.deepEqual(h.best, [{ division: 'Solo', title: 'Hyrox London Olympia', time: '1:23:47' }, { division: 'Doubles', title: 'Hyrox Rome', time: '1:12:34' }]);
+  });
+  test('hyrox: all in one division, the sticker just says fastest', () => {
+    const solo = { ...hyrox, lanes: [lane('A', '1:30:00', 99), lane('B', '1:20:00', 90)] };
+    const h = yearDeckModel({ ...review, series: [solo] }).cards.find((c) => c.id === 'hyrox');
+    assert.deepEqual(h.lanes.map((l) => l.fastest), ['', 'FASTEST']);
   });
 
   test('the regulars: parkrun, the club, the streak and the repeat races, in that order', () => {
