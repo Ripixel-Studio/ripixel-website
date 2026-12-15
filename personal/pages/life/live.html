@@ -45,6 +45,12 @@
     </section>
     {{/if}}
 
+    {{#if thisYear}}
+    {{!-- this year's stubs first, then what happened after the show, then the years before --}}
+    <h2 class="fit-header">this <span>year</span>.</h2>
+    {{> live-year thisYear}}
+    {{/if}}
+
     {{#if afterShow.length}}
     {{!-- after the show (jarvis crossrel, tasks/life-rel.mjs): the nights out that turn up on another page --}}
     <h2 class="fit-header">after the <span>show</span>.</h2>
@@ -95,47 +101,13 @@
     </ul>
     {{/if}}
 
-    {{#if yearRows.length}}
-    <h2 class="fit-header">every <span>stub</span>.</h2>
-    {{#each yearRows}}
-    <section class="live-year">
-      <header class="live-year__head">
-        <h3 class="life-year__label">{{year}}</h3>
-        <small class="outings-count">{{countLabel}}</small>
-        <span class="live-year__strip" aria-hidden="true">{{#each stubs}}<i class="stub--{{kind}}"></i>{{/each}}</span>
-      </header>
-      <ol class="live-stubs">
-        {{#each stubs}}
-        <li class="stub stub--{{kind}}" style="--tilt: {{tilt}}deg">
-          <div class="stub__shadow">
-          <article class="stub__ticket">
-            <div class="stub__art{{#unless hasPoster}} stub__art--type{{/unless}}">
-              {{#if hasPoster}}
-              <img class="stub__img" src="{{poster}}" alt="{{title}}" loading="lazy" decoding="async" width="600" height="450">
-              {{else}}
-              <span class="stub__glyph stub__glyph--{{glyphSize}}" aria-hidden="true">{{glyph}}</span>
-              {{/if}}
-            </div>
-            <div class="stub__body">
-              <span class="stub__stamp">{{stamp}}</span>
-              <p class="stub__kind">{{kindLabel}}<span> · admit one</span></p>
-              <h4 class="stub__title">{{title}}</h4>
-            </div>
-            <footer class="stub__tear">
-              <span class="stub__no">No. {{no}}</span>
-              <span class="stub__code" aria-hidden="true"></span>
-            </footer>
-          </article>
-          </div>
-          {{#if credit}}<p class="stub__credit">{{credit}}</p>{{/if}}
-        </li>
-        {{/each}}
-      </ol>
-    </section>
-    {{/each}}
-    {{else}}
-    <p class="life-empty">Nothing has made the list yet.</p>
+    {{#if pastYears.length}}
+    <h2 class="fit-header">every <span>stub</span> before.</h2>
+    {{#each pastYears}}{{> live-year}}{{/each}}
     {{/if}}
+    {{#unless yearRows.length}}
+    <p class="life-empty">Nothing has made the list yet.</p>
+    {{/unless}}
 
     {{#if charts.length}}
     <h2 class="fit-header">year by <span>year</span>.</h2>
