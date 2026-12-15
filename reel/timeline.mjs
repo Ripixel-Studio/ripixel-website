@@ -15,10 +15,13 @@ export const STORY_MAX = 58 * FPS;
 /** The ink wipe between scenes, centred on the cut. */
 export const WIPE = 24;
 
-/** Beats per scene, in reel order. A full year is 184 beats: 92 s. */
+/**
+ * Beats per scene, in reel order. A full year is 254 beats: 127 s. Each scene's entrances
+ * land by its old length; the last 5 beats (2.5 s) are a hold to read it (James, 2026-12-15).
+ */
 export const SCENE_BEATS = /** @type {const} */ ({
-  cover: 12, start: 10, numbers: 18, days: 18, arc: 12, clock: 14,
-  races: 12, hyrox: 14, regulars: 16, pbs: 14, mix: 10, awards: 12, offclock: 12, next: 10,
+  cover: 17, start: 15, numbers: 23, days: 23, arc: 17, clock: 19,
+  races: 17, hyrox: 19, regulars: 21, pbs: 19, mix: 15, awards: 17, offclock: 17, next: 15,
 });
 
 /**

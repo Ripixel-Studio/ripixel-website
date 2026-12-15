@@ -15,10 +15,12 @@ describe('the reel timeline', () => {
     assert.equal(STORY_MAX, 1740);
     assert.deepEqual(Object.keys(SCENE_BEATS), IDS);
   });
-  test('a full year: fourteen scenes back to back, 92 s, every scene on the beat', () => {
+  test('a full year: fourteen scenes back to back, 127 s, every scene on the beat', () => {
     const tl = timeline(deckOf(IDS));
     assert.deepEqual(tl.map((s) => s.id), IDS);
-    assert.equal(totalFrames(tl), 2760);
+    assert.equal(totalFrames(tl), 3810);
+    // every scene holds at least 2.5 s (5 beats) once its last entrance has landed
+    assert.ok(tl.every((s) => s.frames >= 15 * BEAT));
     assert.ok(tl.every((s) => s.frames % BEAT === 0));
     assert.equal(tl[0].from, 0);
     for (let i = 1; i < tl.length; i++) assert.equal(tl[i].from, tl[i - 1].from + tl[i - 1].frames);
@@ -26,13 +28,13 @@ describe('the reel timeline', () => {
   test('each scene holds one beat before it ends', () => {
     for (const s of timeline(deckOf(IDS))) assert.equal(s.hold, s.frames - BEAT);
   });
-  test('the Story cut: two parts, each at most 58 s, split only between scenes, every scene once in order', () => {
+  test('the Story cut: three parts, each at most 58 s, split only between scenes, every scene once in order', () => {
     const tl = timeline(deckOf(IDS));
     const parts = storyParts(tl);
-    assert.equal(parts.length, 2);
+    assert.equal(parts.length, 3);
     assert.ok(parts.every((p) => p.frames <= STORY_MAX));
     assert.deepEqual(parts.flatMap((p) => p.ids), IDS);
-    assert.deepEqual(parts.map((p) => p.part), [1, 2]);
+    assert.deepEqual(parts.map((p) => p.part), [1, 2, 3]);
     assert.equal(parts[0].from, 0);
     assert.equal(parts[1].from, parts[0].frames);
     const starts = new Set(tl.map((s) => s.from));
