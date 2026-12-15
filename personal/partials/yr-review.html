@@ -93,6 +93,20 @@
       </li>
       {{/each}}
     </ol>
+    {{#if vs}}{{#with vs}}
+    <div class="yr-vs" data-reveal>
+      <div class="yr-vs__head"><span class="yr-vs__kicker">ON {{year}}</span><span class="yr-vs__note">the big jumps on last year</span></div>
+      <ol class="yr-vs__list">
+        {{#each items}}
+        <li class="yr-vs__item {{typeClass}}" style="--i: {{@index}}">
+          <b class="yr-vs__big" data-count="{{n}}" data-display="{{big}}">{{big}}</b>
+          <span class="yr-vs__what">{{what}}</span>
+          <small class="yr-vs__detail">{{detail}}</small>
+        </li>
+        {{/each}}
+      </ol>
+    </div>
+    {{/with}}{{/if}}
   </section>
 
   {{!-- ─── 02 ARC ───────────────────────────────────────── --}}

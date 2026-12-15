@@ -3,6 +3,7 @@
 import { Cover } from './cover.jsx';
 import { Start } from './start.jsx';
 import { Numbers } from './numbers.jsx';
+import { Vs } from './vs.jsx';
 import { Days } from './days.jsx';
 import { Arc } from './arc.jsx';
 import { Clock } from './clock.jsx';
@@ -19,6 +20,7 @@ export const SCENES = {
   cover: Cover,
   start: Start,
   numbers: Numbers,
+  vs: Vs,
   days: Days,
   arc: Arc,
   clock: Clock,

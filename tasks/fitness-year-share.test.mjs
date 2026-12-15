@@ -351,3 +351,23 @@ describe('the regulars in the reel: Hyrox on its own card, the rest together', (
     assert.ok(!one.includes('hyrox') && one.includes('regulars'));
   });
 });
+
+describe('on last year in the reel', () => {
+  const vs = { year: 2025, items: [
+    { tag: 'run', metric: 'km', big: '+329 km', what: 'more running', detail: '334 km → 663 km', n: 329, typeClass: 'fit-type--run', score: 3 },
+    { tag: '', metric: 'hours', big: '3.5×', what: 'as much time training', detail: '123 h → 442 h', n: 3.5, typeClass: '', score: 4 },
+  ] };
+  test('right after the numbers: the gains with their inks, the year they beat', () => {
+    const d = yearDeckModel({ year: 2026, nextYear: 2027, numbers: [{ key: 'sessions', value: 5, display: '5', label: 'sessions' }], vs });
+    const ids = d.cards.map((c) => c.id);
+    assert.equal(ids[ids.indexOf('numbers') + 1], 'vs');
+    const c = d.cards.find((x) => x.id === 'vs');
+    assert.equal(c.label, 'On last year');
+    assert.equal(c.year, 2025);
+    assert.deepEqual(c.items[0], { big: '+329 km', what: 'more running', detail: '334 km → 663 km', ink: inkOf('fit-type--run') });
+    assert.equal(c.items[1].ink, '');
+  });
+  test('nothing to compare with: no scene', () => {
+    assert.ok(!yearDeckModel({ year: 2026, nextYear: 2027, vs: null }).cards.some((c) => c.id === 'vs'));
+  });
+});

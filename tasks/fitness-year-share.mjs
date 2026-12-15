@@ -150,6 +150,12 @@ export function yearDeckModel(review, opts = {}) {
   if (picked.length) {
     cards.push({ id: 'numbers', label: 'The numbers', numbers: picked.map((/** @type {any} */ n) => ({ display: String(n.display), unit: String(n.unit || ''), label: String(n.label || ''), quip: String(n.quip || '') })) });
   }
+  // on last year: the standout gains (tasks/fitness-year-vs.mjs), right after the numbers
+  const vs = review?.vs;
+  if (vs && Array.isArray(vs.items) && vs.items.length) {
+    cards.push({ id: 'vs', label: 'On last year', year: Number(vs.year) || year - 1,
+      items: vs.items.slice(0, 6).map((/** @type {any} */ x) => ({ big: String(x.big || ''), what: String(x.what || ''), detail: String(x.detail || ''), ink: x.typeClass ? inkOf(x.typeClass) : '' })) });
+  }
   if (review?.days?.cols?.length) {
     const active = Number(review.days.active) || 0;
     const blocks = monthBlocks(review.days, year);

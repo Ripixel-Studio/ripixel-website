@@ -764,3 +764,25 @@ a.yr-spread__high:hover { filter: brightness(1.08); }
   .yr-book b { font-size: 15px; }
 }
 .yr-ledger__ft small { font: 700 9px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; padding: 0 4px; background: var(--ink-yellow); color: var(--ink); }
+
+/* ─── 01, on last year: the standout gains (tasks/fitness-year-vs.mjs) ─── */
+.yr-vs {
+  margin-top: clamp(22px, 3vw, 40px); padding: clamp(16px, 2.4vw, 28px); background: var(--ink); color: var(--paper-4);
+  border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink-yellow);
+}
+.yr-vs__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 18px; }
+.yr-vs__kicker { font: 400 clamp(34px, 4.6vw, 66px)/.9 var(--f-disp); color: var(--ink-yellow); text-shadow: 4px 4px 0 var(--ink-magenta); }
+.yr-vs__note { font: 700 11px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.yr-vs__list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.yr-vs__item {
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; min-width: 0;
+  background: var(--paper-4); color: var(--ink); border: 2.5px solid var(--paper-4); box-shadow: 5px 5px 0 var(--type, var(--ink-magenta));
+}
+.yr-vs__item:nth-child(odd) { transform: rotate(-.7deg); } .yr-vs__item:nth-child(even) { transform: rotate(.6deg); }
+.yr-vs__item::before {
+  content: '▲'; position: absolute; top: -12px; right: 12px; width: 28px; height: 28px; display: grid; place-items: center;
+  font: 13px var(--f-mono); color: var(--paper-4); background: var(--type, var(--ink-magenta)); border: 2px solid var(--ink); border-radius: 50%;
+}
+.yr-vs__big { font: 400 clamp(46px, 5.4vw, 78px)/.9 var(--f-disp); color: var(--type-text, var(--ink)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yr-vs__what { font: 400 clamp(18px, 1.7vw, 24px)/1.05 var(--f-disp); text-transform: uppercase; }
+.yr-vs__detail { font: 700 11px var(--f-mono); letter-spacing: .06em; opacity: .7; }

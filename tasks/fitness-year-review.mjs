@@ -23,6 +23,7 @@ import { TAGS, tagOf, tagTheme } from './fitness-theme.mjs';
 import { cardPicture, km, clock } from './fitness-life.mjs';
 import { recordLabel } from './fitness-records.mjs';
 import { buildRacePbs } from './fitness-race-pbs.mjs';
+import { yearStats, onLastYear } from './fitness-year-vs.mjs';
 import { ymd } from './life-clock.mjs';
 import { buildRaceYear } from './fitness-year-races.mjs';
 import { awardIcon } from './fitness-year-icons.mjs';
@@ -108,6 +109,9 @@ export function buildYearReview(file, ctx, opts = {}) {
   const races = inYear.filter((x) => x.e.isRace);
   const prEvents = prEventsOf(inYear, fileOf);
   const hours = secs / 3600;
+  // on last year: the standout gains over the year before (fitness-year-vs.mjs)
+  const prevList = ctx.list.filter((x) => x.t >= Date.UTC(year - 1, 0, 1) && x.t < start);
+  const vs = onLastYear(yearStats(inYear, { pbs: prEvents.length }), yearStats(prevList, { pbs: prEventsOf(prevList, fileOf).length }), year - 1);
   const numbers = [
     { key: 'sessions', value: inYear.length, display: thousands(inYear.length), unit: '', label: 'sessions', quip: `${round(inYear.length / 52, 1)} a week, every week` },
     { key: 'hours', value: Math.round(hours), display: thousands(hours), unit: 'h', label: 'on the clock', quip: `${round(hours / 24, 1)} days without stopping` },
@@ -373,7 +377,7 @@ export function buildYearReview(file, ctx, opts = {}) {
   const clockFace = inYear.length ? { hours: byHour, band: { key: topBand.key, label: topBand.label, pct: Math.round((inBand(topBand) / inYear.length) * 100) } } : null;
 
   return {
-    bookends, clock: clockFace, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
+    bookends, clock: clockFace, vs, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
     year, nextYear: year + 1, cover, numbers, arc, days: { cols: dayCols, active: activeDays, legend: legendOf(inYear) },
     stars, hasStars: stars.length > 0, film: { reels, count: frames.length, from: frames[0]?.date || '' }, hasFilm: frames.length >= 6,
     months, races: { tickets: raceTickets, parkrun: parkrunStrip, count: races.length, slower, tour: raceYear.tour }, series: raceYear.series, hasSeries: raceYear.hasSeries,

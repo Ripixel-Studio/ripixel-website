@@ -5,7 +5,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { FPS, BEAT, STORY_MAX, SCENE_BEATS, timeline, totalFrames, storyParts } from '../reel/timeline.mjs';
 
-const IDS = ['cover', 'start', 'numbers', 'days', 'arc', 'clock', 'races', 'hyrox', 'regulars', 'pbs', 'mix', 'awards', 'offclock', 'next'];
+const IDS = ['cover', 'start', 'numbers', 'vs', 'days', 'arc', 'clock', 'races', 'hyrox', 'regulars', 'pbs', 'mix', 'awards', 'offclock', 'next'];
 const deckOf = (/** @type {string[]} */ ids) => ({ cards: ids.map((id, i) => ({ id, n: i + 1, outOf: ids.length })) });
 
 describe('the reel timeline', () => {
@@ -15,10 +15,10 @@ describe('the reel timeline', () => {
     assert.equal(STORY_MAX, 1740);
     assert.deepEqual(Object.keys(SCENE_BEATS), IDS);
   });
-  test('a full year: fourteen scenes back to back, 127 s, every scene on the beat', () => {
+  test('a full year: fifteen scenes back to back, 135.5 s, every scene on the beat', () => {
     const tl = timeline(deckOf(IDS));
     assert.deepEqual(tl.map((s) => s.id), IDS);
-    assert.equal(totalFrames(tl), 3810);
+    assert.equal(totalFrames(tl), 4065);
     // every scene holds at least 2.5 s (5 beats) once its last entrance has landed
     assert.ok(tl.every((s) => s.frames >= 15 * BEAT));
     assert.ok(tl.every((s) => s.frames % BEAT === 0));

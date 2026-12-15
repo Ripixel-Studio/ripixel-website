@@ -47,6 +47,9 @@ describe('year in review', () => {
     assert.equal(r.months[0].sessions, 2);
     assert.equal(r.months[11].empty, true);
   });
+  test('on last year: nothing to compare with, no tile', () => {
+    assert.equal(r.vs, null);
+  });
   test('PBs: a first time on record is not a PB, so it is not counted or in the ledger', () => {
     assert.equal(r.numbers.find((x) => x.key === 'pbs').value, 1);
     assert.ok(!r.pbs.ledger.flatMap((g) => g.rows).some((row) => row.name === 'Squat'));
