@@ -146,7 +146,7 @@ globals (and draw the OG images). The render configuration is `tasks/life-pages.
 
 | data task (custom) | global | rendered by (Skier) | output |
 |---|---|---|---|
-| `tasks/fitness-og-images.mjs` | `fitnessOgImages`, `fitnessYearDecks` | — (sharp, see below) | `/life/share/<kind>/<id>/landscape-<background>.(jpg\|png)` — each page's OG image; `/life/share/roundup/year-<YYYY>/story-NN.png` + `story.mp4` — the year in review's story deck and video (`tasks/fitness-year-share.mjs`) |
+| `tasks/fitness-og-images.mjs` | `fitnessOgImages`, `fitnessYearDecks` | — (sharp, see below) | `/life/share/<kind>/<id>/landscape-<background>.(jpg\|png)` — each page's OG image; `/life/share/roundup/year-<YYYY>/story-NN.png`, `reel.mp4`, `story-N.mp4` — the year reel's cards, Reel cut and Story parts (`tasks/fitness-year-share.mjs`, Remotion) |
 | `tasks/fitness-activity-views.mjs` | `fitnessActivityPages` | `generateDataPagesTask` + `personal/templates/activity.html` | `/life/activity/<slug>` |
 | `tasks/fitness-event-views.mjs` | `fitnessEventPages` | `generateDataPagesTask` + `personal/templates/event.html` | `/life/event/<slug>` — one page per race weekend (several races at one event within a few days) |
 | `tasks/fitness-roundup-views.mjs` | `fitnessRoundupPages` | `generateDataPagesTask` + `personal/templates/roundup.html` (`rl-week`, `rl-month`, `rl-year` partials) | `/life/roundup/<key>` — a week, a month and a year are three layouts, each led by its highlights |
@@ -181,9 +181,9 @@ card as its `og:image`:
   (a race weekend leads with a collage of its races' photos), else the ink; when a photo
   cannot be fetched the next one is tried (up to three for races and race weekends), then
   the ink card. Photo cards are JPEG (`landscape-photo-N.jpg`, `landscape-collage.jpg`), ink
-  cards palette PNG (`landscape-ink.png`). The same task renders the year in review's story
-  deck and video (`tasks/fitness-year-share.mjs`, drawn by `scripts/year-story-cards.mjs`),
-  shown on the year roundup (`personal/partials/yr-share.html`).
+  cards palette PNG (`landscape-ink.png`). The same task renders the year reel
+  (`tasks/fitness-year-share.mjs` `renderYearDeck`), shown on the year roundup
+  (`personal/partials/yr-share.html`); see **The year reel** below.
 
 Rasterising is in-process with [`sharp`](https://sharp.pixelplumbing.com/) (a
 devDependency); the Anton / JetBrains Mono faces come from the `@fontsource` packages and are
@@ -195,6 +195,30 @@ image re-renders and re-uploads. Photos are fetched once into `.cache/og/photos/
 build copies the ~850 cards in about a second. `FITNESS_SHARE_PHOTOS=off`, or the fixtures
 source, skips the network (ink cards only); a page with no card falls back to its first
 photo, then its section card, and the build carries on.
+
+**The year reel** (design: `docs/superpowers/specs/2026-12-13-year-reel-design.md`) is
+the year roundup's share deck as motion: twelve scenes in the riso zine look, rendered with
+[Remotion](https://www.remotion.dev/) (React, headless Chrome) at build time.
+
+- `reel/` — the Remotion project: `index.jsx` (the `Reel` composition: the scenes back to
+  back, an ink wipe between each, the Story cut's link band), `motion.jsx` (palette, fonts,
+  the moves every scene shares, the two cuts' safe areas), `timeline.mjs` (scene lengths
+  on a 120 bpm grid, the Story split), `scenes/` (one file per deck card id).
+- `tasks/fitness-year-reel.mjs` — Chrome, the bundle (kept in `.cache/reel-bundle/<reel source hash>`, reused until `reel/` changes), `renderReel`: a card per scene (its
+  settled frame), the **Reel cut** (`reel.mp4`, one file, no band, Reel-safe margins) and
+  the **Story cut** with the link band in parts of 58 s or less (`story-1.mp4`, …;
+  Stories cut at 60 s). H.264 yuv420p 30 fps with a silent audio track.
+- `tasks/fitness-year-share.mjs` — `yearDeckModel` (what each scene shows) and
+  `renderYearDeck`: photos embedded as data URIs (Chrome never fetches), the render cached
+  in `.cache/og/roundup/<key>/` by a hash of the deck and every file under `reel/`. A warm
+  build copies the files; a changed number or scene re-renders that year (~2 min).
+  `deck.json` beside the cache is the exact props it rendered.
+- **Chrome** lives in `~/.cache/remotion/` (not `node_modules`, which `npm ci` wipes on
+  every deploy); the first build without it downloads it once (~100 MB).
+  `REMOTION_CHROME=<path>` points at another. No Chrome, or a render that fails: logged,
+  the year page builds without its share deck.
+- Preview without a site build: `node scripts/reel-preview.mjs --year 2026 [--scenes
+  cover,numbers] [--cut reel|story|both] [--stills] [--out DIR]`, or pass a `deck.json`.
 
 **The overlay studio** (`/life/studio`; design: `docs/superpowers/specs/2026-12-12-overlay-studio-design.md`)
 is where James gets his overlays now. Every activity, race weekend and roundup page has an

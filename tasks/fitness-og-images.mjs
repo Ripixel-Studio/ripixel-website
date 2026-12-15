@@ -351,7 +351,7 @@ export function fitnessOgImagesTask(config = {}) {
         try {
           const d = await renderYearDeck(review, { ...cfg, key, url: `/life/roundup/${key}`, siteUrl: g.siteUrl, offline, logger: ctx.logger });
           if (d.cards.length) fitnessYearDecks[key] = d;
-          ctx.logger.info(`Year deck ${key}: ${d.cards.length} story cards (${d.rendered} rendered, ${d.cached} from cache)${d.video ? `, a ${d.video.seconds} s video` : ', no video'}`);
+          ctx.logger.info(`Year deck ${key}: ${d.cards.length} story cards (${d.rendered} rendered, ${d.cached} from cache)${d.video ? `, a ${d.video.reel.seconds} s reel and ${d.video.story.length} story part${d.video.story.length === 1 ? '' : 's'}` : ', no video'}`);
         } catch (e) {
           ctx.logger.warn(`Year deck ${key} unavailable: ${errMsg(e)}`);
         }

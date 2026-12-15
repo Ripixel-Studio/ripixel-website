@@ -1,7 +1,7 @@
 // @ts-check
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRaceYear, cleanTitle } from './fitness-year-races.mjs';
+import { buildRaceYear, cleanTitle, racePbOf } from './fitness-year-races.mjs';
 import { familyOf } from './fitness-year-review.mjs';
 import { awardIcon, AWARD_ICON_STAMPS } from './fitness-year-icons.mjs';
 
@@ -82,4 +82,36 @@ test('habitSeries: a numbered daily run is a streak, a numbered weekly one a clu
   assert.equal(club.weeks.filter((w) => w.on).length, 8);
   assert.match(club.blurb, /^8 Sundays this year, 40 km between them, and 8 weeks without missing one\.$/);
   assert.deepEqual(club.stats.map((x) => x.value), ['No. 11 to 18', '40 km', '8 weeks']);
+});
+
+describe('what a PB sticker on the tour means', () => {
+  const rec = (/** @type {string} */ recordType, prev = 100) => ({ recordType, newValue: 90, previousValue: prev });
+  const file = (/** @type {any[]} */ records, extra = {}) => ({ activity: { enrichments: { personalRecords: { records } } }, ...extra });
+
+  test('a race is a PB when its own distance got faster', () => {
+    assert.deepEqual(racePbOf(file([rec('fastest_10k')]), 10050), { pb: true, note: '' });
+    assert.deepEqual(racePbOf(file([rec('fastest_half_marathon')]), 21300), { pb: true, note: '' });
+  });
+
+  test('PBs set on the way round are named, not called a race PB', () => {
+    assert.deepEqual(racePbOf(file([rec('fastest_10_mile'), rec('fastest_20k'), rec('fastest_half_marathon')]), 24000),
+      { pb: false, note: 'split PBs · 10 mi, 20K, half' });
+  });
+
+  test('hyrox: the total time is the race PB; legs alone are leg PBs', () => {
+    assert.deepEqual(racePbOf(file([rec('hybrid_race_hyrox_total_time')]), 8000), { pb: true, note: '' });
+    const legs = [1, 2, 3, 4, 5, 6, 7].map((i) => rec(`hybrid_race_hyrox_men_open_run_${i}`))
+      .concat(['sled_pull', 'burpee_broad_jump', 'sandbag_lunges'].map((x) => rec(`hybrid_race_hyrox_men_open_${x}`)));
+    assert.deepEqual(racePbOf(file(legs), 8000), { pb: false, note: 'leg PBs · 7 runs + 3 stations' });
+    assert.deepEqual(racePbOf(file([rec('hybrid_race_hyrox_men_open_skierg')]), 8000), { pb: false, note: 'leg PB · SkiErg' });
+  });
+
+  test('a first time at a distance is not a PB; a longer run than ever is named', () => {
+    assert.deepEqual(racePbOf(file([{ recordType: 'fastest_marathon', newValue: 20000 }, rec('longest_run')]), 43200), { pb: false, note: 'longest run ever' });
+    assert.deepEqual(racePbOf(file([{ recordType: 'fastest_marathon', newValue: 20000 }]), 43200), { pb: false, note: '' });
+  });
+
+  test('a parkrun PB is a PB', () => {
+    assert.deepEqual(racePbOf({ activity: { title: 'Newark parkrun', enrichments: { parkrun: { isTimePb: true } } } }, 5000), { pb: true, note: '' });
+  });
 });

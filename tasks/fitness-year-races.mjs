@@ -42,14 +42,48 @@ export function cleanTitle(s) {
 /** `m:ss` per km. @param {number} secs @param {number} metres */
 const pace = (secs, metres) => (metres > 500 ? `${clock(secs / (metres / 1000))}/km` : '');
 
+/** A race distance's record key -> metres (a race "is" that distance within 4%). */
+const RACE_METRES = /** @type {Record<string, number>} */ ({
+  '5k': 5000, '5_mile': 8047, '10k': 10000, '10_mile': 16093, '20k': 20000, 'half_marathon': 21097.5, '15_mile': 24140,
+  '30k': 30000, '20_mile': 32187, '25_mile': 40234, 'marathon': 42195, '50k': 50000, '100k': 100000,
+});
+/** "10 MILES" -> "10 mi", "HALF MARATHON" -> "half". @param {string} label */
+const shortDistance = (label) => label.replace(/ MILES?$/, ' mi').replace('HALF MARATHON', 'half').replace(/^MARATHON$/, 'marathon');
+/** "SKIERG"/"BURPEE BROAD JUMP" -> "SkiErg"/"Burpee Broad Jump". @param {string} name */
+const stationName = (name) => (name === 'SKIERG' ? 'SkiErg' : name.toLowerCase().replace(/(^|\s)([a-z])/g, (_, p, c) => p + c.toUpperCase()));
+
 /**
- * Whether a session broke a racing record (a distance, a hyrox time, a parkrun PB).
+ * What a race's PB sticker stands for. `pb`: the race itself was a personal best, its own
+ * distance run faster than ever before (within 4% of a standard distance), a Hyrox total
+ * time, or a parkrun PB. `note`: when it was not, the records set inside it, named
+ * ("split PBs · 10 mi, 20K, half", "leg PBs · 7 runs + 3 stations", "longest run ever").
+ * A first time at a distance (no previous best) is not a PB.
  * @param {any} f the activity file
+ * @param {number} metres the race's distance
+ * @returns {{ pb: boolean, note: string }}
  */
-function racePb(f) {
+export function racePbOf(f, metres) {
+  if (parkrunInfo(f)?.isPb) return { pb: true, note: '' };
   const recs = f?.activity?.enrichments?.personalRecords?.records;
-  if (Array.isArray(recs) && recs.some((r) => { const l = recordLabel(String(r?.recordType || '')); return (l.group === 'run' && l.metricKey === 'fastest') || (l.group === 'hyrox' && l.division); })) return true;
-  return Boolean(parkrunInfo(f)?.isPb);
+  const beaten = (Array.isArray(recs) ? recs : []).filter((r) => r && Number.isFinite(Number(r.previousValue)) && r.previousValue !== null);
+  const types = beaten.map((r) => String(r.recordType || '').toLowerCase());
+  const own = Object.entries(RACE_METRES).find(([, m]) => metres > 0 && Math.abs(metres - m) / m <= 0.04)?.[0];
+  if (types.some((t) => (own && t === `fastest_${own}`) || /^hybrid_race_hyrox_(?:[a-z_]+_)?total_time$/.test(t))) return { pb: true, note: '' };
+  const labels = types.map((t) => recordLabel(t));
+  const legs = labels.filter((l) => l.group === 'hyrox');
+  if (legs.length) {
+    const runs = legs.filter((l) => /^RUN \d/.test(l.name)).length, stations = legs.filter((l) => !/^RUN \d/.test(l.name));
+    if (legs.length === 1) return { pb: false, note: `leg PB · ${runs ? 'a run' : stationName(stations[0].name)}` };
+    const parts = [runs ? `${runs} run${runs === 1 ? '' : 's'}` : '', stations.length ? `${stations.length} station${stations.length === 1 ? '' : 's'}` : ''].filter(Boolean);
+    return { pb: false, note: `leg PBs · ${parts.join(' + ')}` };
+  }
+  const splits = labels.filter((l) => l.group === 'run' && l.metricKey === 'fastest');
+  if (splits.length) {
+    const names = splits.sort((a, b) => a.order - b.order).map((l) => shortDistance(l.name));
+    return { pb: false, note: `split PB${names.length === 1 ? '' : 's'} · ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3}` : ''}` };
+  }
+  if (labels.some((l) => l.metricKey === 'longest' && l.group === 'run')) return { pb: false, note: 'longest run ever' };
+  return { pb: false, note: '' };
 }
 
 /**
@@ -64,6 +98,7 @@ export function buildRaceYear(inYear, fileOf, moments, o) {
   const momentTitle = new Map();
   for (const m of moments) for (const s of (m.slugs || [m.slug])) if (s && m.kind !== 'weekend') momentTitle.set(s, m.title);
 
+  const pbOf = (/** @type {any} */ f, /** @type {number} */ m) => { const x = racePbOf(f, m); return { pb: x.pb, pbNote: x.note }; };
   const races = inYear.filter((x) => x.e.isRace || fileOf(x.e.slug)?.isRace).map((x) => {
     const f = fileOf(x.e.slug) || {};
     const hy = f.race?.raceType === 'hyrox' ? f.race : null;
@@ -78,7 +113,7 @@ export function buildRaceYear(inYear, fileOf, moments, o) {
       t: x.t, slug: x.e.slug, title, sub: hy?.division?.label || (metres > 500 ? `${km(metres)} km` : ''),
       date: dm(x.t), month: MON[new Date(x.t).getUTCMonth()], day: Number(ymd(new Date(x.t)).slice(8)),
       place: hy?.event || parts[0] || '', time: clock(secs), secs, metres, pace: pace(secs, metres),
-      pb: racePb(f), href: hrefOf(x.e.slug), typeClass: theme.typeClass, tagLabel: theme.tagLabel,
+      ...pbOf(f, metres), href: hrefOf(x.e.slug), typeClass: theme.typeClass, tagLabel: theme.tagLabel,
       parkrun: PARKRUN.test(x.e.title || ''), hyrox: hy, file: f, e: x.e,
     };
   });
@@ -86,7 +121,7 @@ export function buildRaceYear(inYear, fileOf, moments, o) {
   // ---- the tour: every race but the parkruns ----------------------------------------
   const tourRows = races.filter((r) => !r.parkrun).map((r) => ({
     date: r.date, month: r.month, day: r.day, title: r.title, sub: r.sub, place: r.place === r.title.split(' ')[1] ? '' : r.place,
-    time: r.time, pace: r.pace, pb: r.pb, href: r.href, typeClass: r.typeClass, tagLabel: r.tagLabel,
+    time: r.time, pace: r.pace, pb: r.pb, pbNote: r.pbNote, href: r.href, typeClass: r.typeClass, tagLabel: r.tagLabel,
   }));
   const tourPlaces = new Set(races.filter((r) => !r.parkrun).map((r) => r.place).filter(Boolean));
   const tour = {

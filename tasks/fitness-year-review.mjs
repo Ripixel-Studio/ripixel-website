@@ -26,6 +26,7 @@ import { buildRacePbs } from './fitness-race-pbs.mjs';
 import { ymd } from './life-clock.mjs';
 import { buildRaceYear } from './fitness-year-races.mjs';
 import { awardIcon } from './fitness-year-icons.mjs';
+import { offTheClock, offTheClockParts } from './fitness-off-clock.mjs';
 
 const DAY = 86400000;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -38,6 +39,16 @@ const thousands = (/** @type {number} */ n) => Math.round(n).toLocaleString('en-
 /** `7h 05m` / `45m` @param {number} s */
 const hm = (s) => { const m = Math.round(s / 60); const h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
 /** `14 Mar` @param {number} t */
+/** Minutes past midnight in the site's own time (Europe/London). @param {number} t */
+const londonMinutes = (t) => { const s = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)); const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+/** The parts of the day the clock scene names; hours [from, to), night wraps past midnight. */
+const BANDS = /** @type {const} */ ([
+  { key: 'early', label: 'Early starts', from: 4, to: 7 },
+  { key: 'morning', label: 'Mornings', from: 7, to: 12 },
+  { key: 'afternoon', label: 'Afternoons', from: 12, to: 17 },
+  { key: 'evening', label: 'Evenings', from: 17, to: 21 },
+  { key: 'night', label: 'Late nights', from: 21, to: 28 },
+]);
 const dm = (t) => { const d = new Date(Date.parse(`${ymd(new Date(t))}T12:00:00Z`)); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
 /** Monday of a site-timezone day. @param {string} day */
 const mondayOf = (day) => { const t = Date.parse(`${day}T00:00:00Z`); return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10); };
@@ -53,7 +64,8 @@ const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 /**
  * @param {any} file  the year's roundup file
  * @param {{ list: { e: any, t: number }[], files: Map<string, any>, moments: any[], keys: Set<string>, showPhotos: boolean }} ctx  storyContext
- * @param {{ upcoming?: any[], roundupHref?: (key: string) => string }} [opts]
+ * @param {{ upcoming?: any[], roundupHref?: (key: string) => string, period?: any, shelf?: any[] }} [opts]  period: the year's life sidecar (Off the clock);
+ *   shelf: the hub's finished books (life/index.json reading.shelf), the year's books and their count
  */
 export function buildYearReview(file, ctx, opts = {}) {
   const r = file?.roundup || {};
@@ -346,11 +358,22 @@ export function buildYearReview(file, ctx, opts = {}) {
   const reels = [strip.filter((_, i) => i % 2 === 0), strip.filter((_, i) => i % 2 === 1)].filter((r) => r.length);
 
   // ---- next year -------------------------------------------------------------------
-  const upcoming = (opts.upcoming || []).filter((e) => e && e.kind === 'race' && Date.parse(e.start) >= end)
+  const upcoming = (opts.upcoming || []).filter((e) => e && e.kind === 'race' && Date.parse(e.start) >= end && Date.parse(e.start) < Date.UTC(year + 2, 0, 1)) // the next year's, not later
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).slice(0, 6)
     .map((e) => ({ title: e.title, date: dm(Date.parse(e.start)), tilt: round((rand(e.title) - 0.5) * 4, 2) }));
 
+  // ---- bookends and the clock (the reel's "it all started" and "go-to time") ----------
+  const sorted = [...inYear].sort((a, b) => a.t - b.t);
+  const bookend = (/** @type {{ e: any, t: number }} */ x, /** @type {number} */ n) => ({ n, title: String(x.e.title || ''), date: dm(x.t), photo: photoOf(x.e) || '', typeClass: tagTheme(tagOf(x.e).tag).typeClass });
+  const bookends = sorted.length ? { first: bookend(sorted[0], 1), last: bookend(sorted[sorted.length - 1], sorted.length) } : null;
+  const byHour = Array.from({ length: 24 }, () => 0);
+  for (const x of inYear) byHour[Math.floor(londonMinutes(x.t) / 60)]++;
+  const inBand = (/** @type {typeof BANDS[number]} */ b) => byHour.reduce((s, v, h) => s + ((h >= b.from && h < b.to) || (h + 24 >= b.from && h + 24 < b.to) ? v : 0), 0);
+  const topBand = [...BANDS].sort((a, b) => inBand(b) - inBand(a))[0];
+  const clockFace = inYear.length ? { hours: byHour, band: { key: topBand.key, label: topBand.label, pct: Math.round((inBand(topBand) / inYear.length) * 100) } } : null;
+
   return {
+    bookends, clock: clockFace, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
     year, nextYear: year + 1, cover, numbers, arc, days: { cols: dayCols, active: activeDays, legend: legendOf(inYear) },
     stars, hasStars: stars.length > 0, film: { reels, count: frames.length, from: frames[0]?.date || '' }, hasFilm: frames.length >= 6,
     months, races: { tickets: raceTickets, parkrun: parkrunStrip, count: races.length, slower, tour: raceYear.tour }, series: raceYear.series, hasSeries: raceYear.hasSeries,
@@ -504,6 +527,25 @@ function show(v, unit) {
 }
 
 /**
+ * A ledger row's "from → to": from the best before the year's first break (the record's
+ * previous value, when it is on the worse side of the new one; a stale or missing one is
+ * left out) to the last value of the year. No earlier best, or the same number: from is ''
+ * and the row shows only where it ended; a single break with no previous at all is the
+ * first time on record (`first`).
+ * @param {{ value: number, prev: number|null }[]} list  the year's breaks, oldest first
+ * @param {string} unit
+ */
+export function ledgerSpan(list, unit) {
+  const lower = unit === 'seconds';
+  const first = list[0], last = list[list.length - 1];
+  const prev = first?.prev;
+  const before = typeof prev === 'number' && Number.isFinite(prev) && prev > 0 && (lower ? prev > first.value : prev < first.value) ? prev : null;
+  const fromV = before ?? first.value;
+  const to = show(last.value, unit), from = show(fromV, unit);
+  return { from: from === to ? '' : from, to, ...(prev == null && list.length === 1 ? { first: true } : {}) };
+}
+
+/**
  * The PB chapter.
  *   featured: the records worth following through the year (the run distances, and the
  *     heaviest lifts by their 1RM), each as a step line from where the year started to where
@@ -550,10 +592,13 @@ function buildPbChapter(ev, start, end, byMonth) {
   const lastT = (/** @type {any[]} */ ss) => Math.max(...ss.map((x) => x.list[x.list.length - 1].t));
   const gymRows = [...byExercise.entries()].map(([name, ss]) => {
     const sorted = ss.sort((a, b) => metricOrder.indexOf(a.metricKey) - metricOrder.indexOf(b.metricKey));
-    const head = sorted.filter((s) => s.metricKey === 'heaviest' || s.metricKey === '1rm').sort((a, b) => b.count - a.count)[0] || sorted[0];
+    // the row leads with a weight that moved; else any metric that moved (reps, volume); else the weight
+    const moved = (/** @type {any} */ s) => Boolean(ledgerSpan(s.list, s.unit).from);
+    const weights = sorted.filter((s) => s.metricKey === 'heaviest' || s.metricKey === '1rm').sort((a, b) => b.count - a.count);
+    const head = weights.find(moved) || sorted.find(moved) || weights[0] || sorted[0];
     return {
       name, family: familyOf(name), count: ss.reduce((n, s) => n + s.count, 0), gain: head.gain, t: lastT(ss),
-      from: show(head.first, head.unit), to: show(head.last, head.unit), what: metricWord[head.metricKey] || head.metric.toLowerCase(),
+      ...ledgerSpan(head.list, head.unit), what: metricWord[head.metricKey] || head.metric.toLowerCase(),
       metrics: sorted.map((s) => `${metricWord[s.metricKey] || s.metric.toLowerCase()} ×${s.count}`).join(' · '),
       href: `/life/activity/${head.list[head.list.length - 1].slug}`,
     };
@@ -564,7 +609,7 @@ function buildPbChapter(ev, start, end, byMonth) {
       rows = gymRows.filter((r) => r.family === g.key);
     } else {
       rows = series.filter((s) => s.group === g.key || (g.key === 'other' && !['run', 'ride', 'hyrox', 'strength'].includes(s.group))).map((s) => ({
-        name: s.name, count: s.count, gain: s.gain, t: lastT([s]), from: show(s.first, s.unit), to: show(s.last, s.unit), what: s.metric.toLowerCase(), metrics: '',
+        name: s.name, count: s.count, gain: s.gain, t: lastT([s]), ...ledgerSpan(s.list, s.unit), what: s.metric.toLowerCase(), metrics: '',
         href: `/life/activity/${s.list[s.list.length - 1].slug}`, order: s.label.order,
       }));
     }
@@ -575,7 +620,7 @@ function buildPbChapter(ev, start, end, byMonth) {
     const latest = [...rows].filter((r) => r !== mostBroken && r !== leap).sort((a, b) => b.t - a.t)[0];
     const callouts = [
       { kind: 'most', label: 'most broken', name: mostBroken.name, value: `×${mostBroken.count}`, href: mostBroken.href },
-      leap && { kind: 'leap', label: 'biggest jump', name: leap.name, value: `${leap.from} → ${leap.to}`, href: leap.href },
+      leap && { kind: 'leap', label: 'biggest jump', name: leap.name, value: leap.from ? `${leap.from} → ${leap.to}` : leap.to, href: leap.href },
       latest && { kind: 'latest', label: 'latest', name: latest.name, value: `${dm(latest.t)} · ${latest.to}`, href: latest.href },
     ].filter(Boolean);
     const n = rows.reduce((t, x) => t + x.count, 0);
@@ -642,7 +687,7 @@ function buildAwards(inYear, byDay, r, fileOf, hrefOf) {
   const hr = by((x) => num(x.e.avgHeartRate));
   if (num(hr.e.avgHeartRate) > 0) out.push({ stamp: 'RED LINE', title: 'Highest average heart rate', value: `${Math.round(num(hr.e.avgHeartRate))} bpm`, sub: `${hr.e.title} · ${dm(hr.t)}`, href: hrefOf(hr.e.slug) });
   // Earliest start, in the site's own time.
-  const minutes = (/** @type {number} */ t) => { const s = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)); const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const minutes = londonMinutes;
   const early = [...inYear].filter((x) => minutes(x.t) >= 240).sort((a, b) => minutes(a.t) - minutes(b.t))[0];
   if (early) { const m = minutes(early.t); out.push({ stamp: 'ALARM CLOCK', title: 'Earliest start', value: `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, sub: `${early.e.title} · ${dm(early.t)}`, href: hrefOf(early.e.slug) }); }
   const late = [...inYear].sort((a, b) => minutes(b.t) - minutes(a.t))[0];

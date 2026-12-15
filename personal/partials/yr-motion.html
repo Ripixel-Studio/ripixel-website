@@ -1,0 +1,175 @@
+{{!-- The year in review in motion: the reel's moves (reel/, the Remotion project) on the
+     page. Each chapter plays once as it scrolls in. Styles: fitness-year-motion.css.
+     Nothing moves under prefers-reduced-motion, and without this script everything is
+     simply there (the markup carries every final value). --}}
+<script>
+(function () {
+  var root = document.querySelector('[data-yr]');
+  if (!root) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || !('IntersectionObserver' in window)) return;
+  root.classList.add('yr--moving');
+
+  // ---- words: every chapter title and the cover's title rise one word at a time --------
+  function split(el) {
+    var w = 0;
+    [].slice.call(el.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        node.textContent.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          var s = document.createElement('span');
+          s.className = 'yr-w yr-w--word'; s.style.setProperty('--w', w++); s.textContent = part;
+          frag.appendChild(s);
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        node.classList.add('yr-w'); node.style.setProperty('--w', w++);
+      }
+    });
+  }
+  root.querySelectorAll('.yr-h2, .yr-cover__title').forEach(split);
+
+  // ---- typing: mono notes type themselves out -------------------------------------------
+  function type(el) {
+    var full = el.getAttribute('data-type-text');
+    if (full == null) return;
+    var i = 0;
+    el.classList.add('is-typing');
+    (function next() {
+      i += 1;
+      el.textContent = full.slice(0, i);
+      if (i < full.length) setTimeout(next, 22);
+      else setTimeout(function () { el.classList.remove('is-typing'); }, 600);
+    })();
+  }
+  root.querySelectorAll('.yr-head__note, [data-type]').forEach(function (el) {
+    el.setAttribute('data-type', '');
+    el.setAttribute('data-type-text', el.textContent);
+    el.textContent = '';
+  });
+
+  // ---- ink numbers: count up from nothing in misregistered inks, then land ------------
+  function shape(display, t) {
+    var m = /^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/.exec(display);
+    if (!m) return display;
+    var raw = m[2].replace(/,/g, ''), dec = raw.indexOf('.') >= 0 ? raw.split('.')[1].length : 0;
+    var v = Number(raw) * t;
+    var body = m[2].indexOf(',') >= 0 ? v.toLocaleString('en-GB', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec);
+    return m[1] + body + m[3];
+  }
+  function count(el, delay) {
+    var shown = el.getAttribute('data-display') || el.textContent;
+    el.setAttribute('data-ink', shown);
+    if ((Number(el.getAttribute('data-count')) || 0) < 2) return;
+    var dur = 1500, t0 = null;
+    el.textContent = shape(shown, 0);
+    el.setAttribute('data-ink', el.textContent);
+    setTimeout(function () {
+      el.classList.add('is-counting');
+      requestAnimationFrame(function frame(now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+        el.textContent = p < 1 ? shape(shown, e) : shown;
+        el.setAttribute('data-ink', el.textContent);
+        if (p < 1) requestAnimationFrame(frame);
+        else el.classList.add('is-landed');
+      });
+    }, delay || 0);
+  }
+
+  // ---- the PB swarm: stars fly in and become the total, a shockwave rings out ---------
+  var STAR = [[0, -1], [.29, -.4], [.95, -.31], [.48, .15], [.59, .81], [0, .5], [-.59, .81], [-.48, .15], [-.95, -.31], [-.29, -.4]];
+  function swarm(b) {
+    var host = b.parentNode, text = b.getAttribute('data-display') || b.textContent;
+    var cs = getComputedStyle(b), size = parseFloat(cs.fontSize);
+    var bw = b.offsetWidth, bh = b.offsetHeight, pad = Math.round(size * .6);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cv = document.createElement('canvas');
+    cv.className = 'yr-swarm';
+    var W = bw + pad * 2, H = bh + pad * 2;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.style.left = (b.offsetLeft - pad) + 'px'; cv.style.top = (b.offsetTop - pad) + 'px';
+    // where the digits are: draw them once, sample the ink on a grid
+    var off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    var g = off.getContext('2d');
+    g.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    g.textBaseline = 'alphabetic';
+    var m = g.measureText(text);
+    var base = pad + (bh + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)) / 2;
+    g.fillText(text, pad, base);
+    var px = g.getImageData(0, 0, W, H).data, step = Math.max(6, Math.round(size / 20)), pts = [];
+    for (var y = step / 2; y < H; y += step) for (var x = step / 2; x < W; x += step) if (px[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] > 120) pts.push([x, y]);
+    if (!pts.length) return;
+    host.appendChild(cv);
+    b.classList.add('is-swarming');
+    var ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+    var cx = W / 2, cy = H / 2, reach = Math.max(W, H);
+    var stars = pts.map(function (p, i) {
+      var a = Math.random() * Math.PI * 2, d = reach * (.5 + Math.random() * .9);
+      return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, vx: 0, vy: 0, tx: p[0], ty: p[1], at: 120 + (i % 28) * 16, rot: Math.random() * 6 };
+    });
+    var r = step * .62, t0 = null, landed = false, ring = -1;
+    function star(x, y, s, rot, fill) {
+      ctx.beginPath();
+      for (var k = 0; k < STAR.length; k++) {
+        var c = Math.cos(rot), sn = Math.sin(rot), px2 = STAR[k][0] * s, py2 = STAR[k][1] * s;
+        var X = x + px2 * c - py2 * sn, Y = y + px2 * sn + py2 * c;
+        if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+      }
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    }
+    var css = getComputedStyle(document.documentElement);
+    var YEL = css.getPropertyValue('--ink-yellow').trim() || '#F2C13C', MAG = css.getPropertyValue('--ink-magenta').trim() || '#D32E84', BLU = css.getPropertyValue('--ink-blue').trim() || '#2148C0';
+    requestAnimationFrame(function frame(now) {
+      if (t0 === null) t0 = now;
+      var t = now - t0, settled = 0;
+      ctx.clearRect(0, 0, W, H);
+      if (ring >= 0) {
+        var q = Math.min(1, (now - ring) / 700);
+        ctx.beginPath(); ctx.arc(cx, cy, 20 + q * reach * .9, 0, Math.PI * 2);
+        ctx.lineWidth = 18 * (1 - q) + 1; ctx.strokeStyle = BLU; ctx.globalAlpha = 1 - q; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      stars.forEach(function (s) {
+        if (t < s.at) { s.vx *= .9; } else {
+          s.vx += (s.tx - s.x) * .09; s.vy += (s.ty - s.y) * .09;
+          s.vx *= .74; s.vy *= .74;
+          s.x += s.vx; s.y += s.vy; s.rot *= .9;
+        }
+        if (Math.abs(s.tx - s.x) < .6 && Math.abs(s.ty - s.y) < .6) settled++;
+        var grow = ring >= 0 ? 1 + .35 * Math.max(0, 1 - (now - ring) / 260) : 1;
+        star(s.x + 2, s.y + 1.5, r * grow, s.rot, MAG);
+        star(s.x, s.y, r * grow, s.rot, YEL);
+      });
+      if (!landed && settled > stars.length * .9) { landed = true; ring = now; }
+      if (landed && now - ring > 900) {
+        b.classList.remove('is-swarming');
+        cv.style.transition = 'opacity .5s ease'; cv.style.opacity = '0';
+        setTimeout(function () { cv.remove(); }, 600);
+        return;
+      }
+      if (t > 7000) { b.classList.remove('is-swarming'); cv.remove(); return; }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // ---- play each block once as it scrolls in -------------------------------------------
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      var el = en.target;
+      el.classList.add('is-in');
+      io.unobserve(el);
+      el.querySelectorAll('[data-type-text]').forEach(function (t) { setTimeout(function () { type(t); }, 650); });
+      var pb = el.querySelector('.yr-pbhead__big b');
+      if (pb) { pb.setAttribute('data-ink', pb.getAttribute('data-display') || ''); document.fonts.ready.then(function () { swarm(pb); }); }
+      el.querySelectorAll('[data-count]').forEach(function (c, i) { if (c !== pb) count(c, 150 + i * 90); });
+    });
+  }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
+  root.querySelectorAll('[data-reveal]').forEach(function (el) { io.observe(el); });
+})();
+</script>

@@ -28,6 +28,7 @@ import {
   yearSpotlight,
 } from './fitness-roundup-views.mjs';
 import { lifePageTasks } from './life-pages.mjs';
+import { storyContext } from './fitness-roundup-story.mjs';
 import { runSkierTasks } from './skier-test-runner.mjs';
 
 const FIXTURES = path.resolve('fixtures/fitness');
@@ -593,4 +594,14 @@ test('recentWall with a spotlight: the year card takes the months\' place (lead)
   assert.deepEqual(side.map((t) => t.key), ['year-2026', 'dec', 'jan', 'w2', 'w1', 'w52']);
   assert.equal(side[0].side, true);
   assert.equal(year.side, undefined, 'the wall\'s own tile is not changed');
+});
+
+test('year view: the review carries Off the clock from the year\'s life sidecar, null without one', () => {
+  const yearFile = { key: 'year-2026', roundup: { periodType: 'ROUNDUP_PERIOD_TYPE_YEAR', periodStart: '2026-01-01T00:00:00Z', periodEnd: '2027-01-01T00:00:00Z', totalActivities: 1 } };
+  const e = { slug: 'a', showcaseId: 'a', title: 'Run', activityType: 'ACTIVITY_TYPE_RUN', tag: 'run', startTime: '2026-03-01T09:00:00Z', durationSeconds: 1800, distanceMeters: 5000, photoUrls: [] };
+  const story = storyContext({ files: [{ slug: 'a', entry: e, activity: { title: 'Run', startTime: e.startTime } }], entries: [e], roundupFiles: [yearFile] });
+  const base = { byKey: new Map([[yearFile.key, yearFile]]), neighbours: resolveNeighbours([yearFile]), activitySlugs: new Set(['a']), showPhotoGallery: true, story };
+  const v = buildRoundupView(yearFile, { ...base, lifePeriods: { 'year-2026': { listening: { totals: { tracks: 5510 } } } } });
+  assert.equal(v.review.offClock.numbers[0].display, '5,510');
+  assert.equal(buildRoundupView(yearFile, base).review.offClock, null);
 });
