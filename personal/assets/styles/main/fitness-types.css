@@ -18,7 +18,7 @@
 .fit-type--ride     { --type: #18A9C4; --type-on: var(--ink); --type-text: #187384; }
 .fit-type--spin     { --type: #2E5BBA; --type-on: #fff;       --type-text: #2E5BBA; }
 .fit-type--hybrid   { --type: #F2C13C; --type-on: var(--ink); --type-text: #806726; }
-.fit-type--class    { --type: #00838A; --type-on: #fff;       --type-text: #00727A; }
+.fit-type--hiit     { --type: #00838A; --type-on: #fff;       --type-text: #00727A; }
 .fit-type--strength { --type: #F25B1C; --type-on: var(--ink); --type-text: #B54719; }
 .fit-type--pilates  { --type: #7C3AED; --type-on: #fff;       --type-text: #7C3AED; }
 .fit-type--yoga     { --type: #B79CF0; --type-on: var(--ink); --type-text: #6E4FC4; }

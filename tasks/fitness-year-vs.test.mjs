@@ -58,9 +58,9 @@ describe('on last year', () => {
   });
 
   test('running is not crowded out by small sports with big ratios; one whole-year line at most', () => {
-    const p = yearStats([...sessions('run', 70, 33, 5, 2025), ...sessions('strength', 43, 40, 0, 2025), ...sessions('class', 52, 43, 0, 2025),
+    const p = yearStats([...sessions('run', 70, 33, 5, 2025), ...sessions('strength', 43, 40, 0, 2025), ...sessions('hiit', 52, 43, 0, 2025),
       ...sessions('spin', 11, 45, 17, 2025), ...sessions('hybrid', 12, 45, 0, 2025), ...sessions('yoga', 1, 60, 0, 2025)]);
-    const c = yearStats([...sessions('run', 99, 47, 7), ...sessions('strength', 110, 41, 0), ...sessions('class', 54, 43, 0),
+    const c = yearStats([...sessions('run', 99, 47, 7), ...sessions('strength', 110, 41, 0), ...sessions('hiit', 54, 43, 0),
       ...sessions('spin', 29, 35, 0), ...sessions('hybrid', 111, 52, 0), ...sessions('pilates', 137, 52, 0), ...sessions('yoga', 15, 64, 0)]);
     const v = onLastYear(c, p, 2025);
     assert.ok(v.items.some((x) => x.tag === 'run' && x.metric === 'km'), JSON.stringify(v.items.map((x) => [x.tag, x.metric, x.big])));

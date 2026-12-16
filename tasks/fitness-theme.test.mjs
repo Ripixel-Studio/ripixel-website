@@ -59,12 +59,16 @@ describe('siteTagOf: the one fallback', () => {
     ['WEIGHT_TRAINING', 'Half Hyrox PT', { sets: [lift('Bench Press', 8, 60)] }, 'hybrid', false],
     ['CROSSFIT', "Hyrox Birmingham - Open Men's Solo", { race: HYROX_RACE }, 'hybrid', true],
     ['CROSSFIT', 'Hyrox Sim', { race: { ...HYROX_RACE, isSimulation: true } }, 'hybrid', false],
-    ['CROSSFIT', 'Bootcamp', {}, 'class', false],
-    ['HIGH_INTENSITY_INTERVAL_TRAINING', 'Circuit Training', {}, 'class', false],
-    ['STAIR_STEPPER', 'Step Class', {}, 'class', false],
-    ['WORKOUT', 'Box Fit', {}, 'class', false],
-    ['WORKOUT', "Instructor's Choice", {}, 'class', false],
-    ['WEIGHT_TRAINING', 'Long Intervals PT', { sets: [station('Row', 500), station('Ski', 500)] }, 'class', false],
+    // James, 2026-12-16: no class tag; the led conditioning classes are HIIT, a lift class is strength
+    ['CROSSFIT', 'Bootcamp', {}, 'hiit', false],
+    ['CROSSFIT', 'Lift Class', {}, 'strength', false],
+    ['WEIGHT_TRAINING', 'Lyft Fit', {}, 'strength', false],
+    ['CROSSFIT', 'Burn Class', {}, 'hiit', false],
+    ['HIGH_INTENSITY_INTERVAL_TRAINING', 'Circuit Training', {}, 'hiit', false],
+    ['STAIR_STEPPER', 'Step Class', {}, 'hiit', false],
+    ['WORKOUT', 'Box Fit', {}, 'hiit', false],
+    ['WORKOUT', "Instructor's Choice", {}, 'hiit', false],
+    ['WEIGHT_TRAINING', 'Long Intervals PT', { sets: [station('Row', 500), station('Ski', 500)] }, 'hiit', false],
     ['WEIGHT_TRAINING', 'Lower Body PT', { sets: [lift('Squat', 5, 100), lift('Deadlift', 5, 120)] }, 'strength', false],
     ['WEIGHT_TRAINING', 'PT', {}, 'strength', false],
     ['WORKOUT', 'Bedtime Core', {}, 'strength', false],
@@ -92,7 +96,7 @@ describe('siteTagOf: the one fallback', () => {
 
   test('every answer is one of the ten tags', () => {
     for (const [type, title, extra] of table) assert.ok(isTag(siteTagOf(file('s', type, title, extra)).tag));
-    assert.deepEqual(Object.keys(TAGS), ['run', 'ride', 'spin', 'hybrid', 'class', 'strength', 'pilates', 'yoga', 'walk', 'other']);
+    assert.deepEqual(Object.keys(TAGS), ['run', 'ride', 'spin', 'hybrid', 'hiit', 'strength', 'pilates', 'yoga', 'walk', 'other']);
   });
 
   test('a calendar title guesses over the same ten keys', () => {
@@ -207,7 +211,7 @@ describe('inks', () => {
     assert.deepEqual(Object.keys(TYPE_INKS).sort(), Object.keys(TAGS).sort());
     const css = await fs.readFile(path.join(REPO, 'personal/assets/styles/main/fitness-types.css'), 'utf8');
     for (const k of Object.keys(TAGS)) assert.match(css, new RegExp(`\\.fit-type--${k}\\s*\\{`));
-    for (const old of ['crossfit', 'hiit', 'hike', 'swim', 'paddle', 'sport']) assert.doesNotMatch(css, new RegExp(`fit-type--${old}\\b`));
+    for (const old of ['crossfit', 'class', 'hike', 'swim', 'paddle', 'sport']) assert.doesNotMatch(css, new RegExp(`fit-type--${old}\\b`));
     assert.equal(new Set(Object.values(TYPE_INKS).map((i) => i.type)).size, Object.keys(TAGS).length, 'every tag its own ink');
   });
 });

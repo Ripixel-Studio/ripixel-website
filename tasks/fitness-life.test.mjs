@@ -178,7 +178,7 @@ describe('card pictures and type inks', () => {
     const t = (activityType, title = '') => buildCard({ slug: 's', activityType, title }).typeClass;
     assert.equal(t('ACTIVITY_TYPE_RUN'), 'fit-type--run');
     assert.equal(t('ACTIVITY_TYPE_TRAIL_RUN'), 'fit-type--run');
-    assert.equal(t('ACTIVITY_TYPE_CROSSFIT', 'Bootcamp'), 'fit-type--class');
+    assert.equal(t('ACTIVITY_TYPE_CROSSFIT', 'Bootcamp'), 'fit-type--hiit');
     assert.equal(t('ACTIVITY_TYPE_CROSSFIT', 'Hyrox Class'), 'fit-type--hybrid');
     assert.equal(t('ACTIVITY_TYPE_PILATES'), 'fit-type--pilates');
     assert.equal(t('ACTIVITY_TYPE_YOGA'), 'fit-type--yoga');

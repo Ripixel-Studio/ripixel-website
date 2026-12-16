@@ -44,10 +44,10 @@ export function yearStats(list, extra = {}) {
 
 /** How the time on each sport reads: "more time running", "more time on Pilates". */
 const VERB = /** @type {Record<string, string>} */ ({
-  run: 'running', ride: 'riding', spin: 'spinning', hybrid: 'on hybrid', class: 'in classes', strength: 'lifting',
+  run: 'running', ride: 'riding', spin: 'spinning', hybrid: 'on hybrid', hiit: 'on HIIT', strength: 'lifting',
   pilates: 'on Pilates', yoga: 'on yoga', walk: 'walking', swim: 'swimming', other: 'on everything else',
 });
-const label = (/** @type {string} */ tag) => (tag === 'class' ? 'class' : /** @type {any} */ (TAGS)[tag]?.label?.toLowerCase().replace('pilates', 'Pilates') || tag);
+const label = (/** @type {string} */ tag) => (tag === 'hiit' ? 'HIIT' : /** @type {any} */ (TAGS)[tag]?.label?.toLowerCase().replace('pilates', 'Pilates') || tag);
 /** The whole year's metrics: their words and units. */
 // No whole-year distance: indoor bikes logged km in 2025 and none in 2026, so it misleads.
 const TOTAL = /** @type {Record<string, { noun: string, unit: string }>} */ ({

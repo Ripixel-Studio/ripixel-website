@@ -54,7 +54,9 @@ describe('pure clock', () => {
     assert.equal(tagOfTitle('Hybrid Spinning Class'), 'spin');
     assert.equal(tagOfTitle('Tower Pilates'), 'pilates');
     assert.equal(tagOfTitle('Hotpod Yoga'), 'yoga');
-    assert.equal(tagOfTitle('Bootcamp'), 'class');
+    assert.equal(tagOfTitle('Bootcamp'), 'hiit');
+    assert.equal(tagOfTitle('Lift Class'), 'strength');
+    assert.equal(tagOfTitle('Burn Class'), 'hiit');
     assert.equal(tagOfTitle('Lower Body PT'), 'strength');
     assert.equal(tagOfTitle('Newark parkrun'), 'run');
     assert.equal(tagOfTitle('Book club'), 'other');

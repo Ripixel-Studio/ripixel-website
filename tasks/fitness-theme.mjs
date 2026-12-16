@@ -5,7 +5,11 @@
  * Every activity gets exactly one tag, decided once, and every colour, label, glyph,
  * filter chip and per-type stat on the site comes from it:
  *
- *   run  ride  spin  hybrid  class  strength  pilates  yoga  walk  other
+ *   run  ride  spin  hybrid  hiit  strength  pilates  yoga  walk  other
+ *
+ * (There was a `class` tag until 2026-12-16; James retired it. A lift class is strength,
+ * a Hyrox class hybrid, the led conditioning classes hiit. FitGlue re-tagged them all; a
+ * stale `class` on cached data is not a tag, so `siteTagOf` decides it.)
  *
  * plus an independent Race marker (`isRace`): a badge on top of the tag, never a tag of
  * its own, so a Hyrox race is a Hybrid tag with a Race badge and a parkrun is
@@ -25,7 +29,7 @@
 import { activityKind } from './fitness-activity-kinds.mjs';
 import { tagOfTitle } from './life-clock.mjs';
 
-/** @typedef {'run'|'ride'|'spin'|'hybrid'|'class'|'strength'|'pilates'|'yoga'|'walk'|'other'} Tag */
+/** @typedef {'run'|'ride'|'spin'|'hybrid'|'hiit'|'strength'|'pilates'|'yoga'|'walk'|'other'} Tag */
 /** @typedef {Tag} TypeKey */
 
 /** Tag → label, glyph and what goes in it, in the order the filter chips and the key show them. */
@@ -34,7 +38,7 @@ export const TAGS = /** @type {Record<Tag, { label: string, glyph: string, note:
   ride: { label: 'Ride', glyph: 'RDE', note: 'out on the bike' },
   spin: { label: 'Spin', glyph: 'SPN', note: 'spin classes, the indoor bike' },
   hybrid: { label: 'Hybrid', glyph: 'HYB', note: 'Hyrox, DEKA, ATHX and Spartan races, plus hybrid classes, sims and PT' },
-  class: { label: 'Class', glyph: 'CLS', note: 'bootcamp, circuits, HIIT and the rest' },
+  hiit: { label: 'HIIT', glyph: 'HIT', note: 'bootcamp, circuits, box fit and the rest' },
   strength: { label: 'Strength', glyph: 'GYM', note: 'weights, PT and the home workouts' },
   pilates: { label: 'Pilates', glyph: 'PIL', note: 'mat and reformer' },
   yoga: { label: 'Yoga', glyph: 'YOG', note: 'yoga, mostly hot' },
@@ -69,6 +73,8 @@ const RIDE_TYPES = new Set(['RIDE', 'GRAVEL_RIDE', 'MOUNTAIN_BIKE_RIDE', 'EBIKE_
 const CLASS_TYPES = new Set(['CROSSFIT', 'HIGH_INTENSITY_INTERVAL_TRAINING', 'ELLIPTICAL', 'STAIR_STEPPER']);
 /** A home WORKOUT is strength unless its title names a class. */
 const CLASS_WORDS = /\b(class|bootcamp|crossfit|hiit|circuits?|box ?fit|body conditioning|instructor'?s choice|lyft fit|groove|kettlebell|burn|step|amrap|emom|metcon|intervals?)\b/i;
+/** A lift class (Lyft Fit) is strength, not HIIT. */
+const LIFT_CLASS = /\b(lift class|lyft fit|lift fit)\b/i;
 /** A run for time: a parkrun, a marathon, a race, a 10k. */
 const RUN_RACE = /\b(parkrun|park run|marathon|race|\d+(\.\d+)?\s?k|\d+(\.\d+)?\s?km|\d+\s?miles?)\b/i;
 const NOT_RACE = /\b(zone|treadmill|recovery|easy|sprints?|club|training|tempo)\b/i;
@@ -109,13 +115,14 @@ function fallbackTag(file, t, title) {
   // A title names what the type cannot: Hyrox PT filed as weights (hybrid), a spin class filed as crossfit.
   const hint = tagOfTitle(title);
   if (hint === 'spin' || hint === 'hybrid' || hint === 'pilates' || hint === 'yoga') return hint;
-  if (CLASS_TYPES.has(t)) return 'class';
+  if (LIFT_CLASS.test(title)) return 'strength'; // a lift class is lifting
+  if (CLASS_TYPES.has(t)) return 'hiit';
   if (t === 'WORKOUT' || t === 'WEIGHT_TRAINING') {
     if (activityKind(file) === 'run') return 'run'; // a race or long run logged as one running set
-    if (CLASS_WORDS.test(title)) return 'class';
+    if (CLASS_WORDS.test(title)) return 'hiit';
     if (t === 'WORKOUT') return 'strength';
-    // Weights: a class only when the logged sets are mostly stations (activityKind reads them).
-    return loggedSets(file) > 0 && activityKind(file) === 'class' ? 'class' : 'strength';
+    // Weights: HIIT only when the logged sets are mostly stations (activityKind reads them).
+    return loggedSets(file) > 0 && activityKind(file) === 'class' ? 'hiit' : 'strength';
   }
   if (!t) return hint;
   return 'other';
@@ -184,7 +191,7 @@ export const TYPE_INKS = /** @type {Record<Tag, { type: string, on: string, text
   ride: { type: '#18A9C4', on: '#171311', text: '#187384' },
   spin: { type: '#2E5BBA', on: '#FFFFFF', text: '#2E5BBA' },
   hybrid: { type: '#F2C13C', on: '#171311', text: '#806726' },
-  class: { type: '#00838A', on: '#FFFFFF', text: '#00727A' },
+  hiit: { type: '#00838A', on: '#FFFFFF', text: '#00727A' },
   strength: { type: '#F25B1C', on: '#171311', text: '#B54719' },
   pilates: { type: '#7C3AED', on: '#FFFFFF', text: '#7C3AED' },
   yoga: { type: '#B79CF0', on: '#171311', text: '#6E4FC4' },
