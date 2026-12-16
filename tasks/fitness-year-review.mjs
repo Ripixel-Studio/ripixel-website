@@ -23,6 +23,7 @@ import { TAGS, tagOf, tagTheme } from './fitness-theme.mjs';
 import { cardPicture, km, clock } from './fitness-life.mjs';
 import { recordLabel } from './fitness-records.mjs';
 import { buildRacePbs } from './fitness-race-pbs.mjs';
+import { yearStats, onLastYear } from './fitness-year-vs.mjs';
 import { ymd } from './life-clock.mjs';
 import { buildRaceYear } from './fitness-year-races.mjs';
 import { awardIcon } from './fitness-year-icons.mjs';
@@ -108,6 +109,9 @@ export function buildYearReview(file, ctx, opts = {}) {
   const races = inYear.filter((x) => x.e.isRace);
   const prEvents = prEventsOf(inYear, fileOf);
   const hours = secs / 3600;
+  // on last year: the standout gains over the year before (fitness-year-vs.mjs)
+  const prevList = ctx.list.filter((x) => x.t >= Date.UTC(year - 1, 0, 1) && x.t < start);
+  const vs = onLastYear(yearStats(inYear, { pbs: prEvents.length }), yearStats(prevList, { pbs: prEventsOf(prevList, fileOf).length }), year - 1);
   const numbers = [
     { key: 'sessions', value: inYear.length, display: thousands(inYear.length), unit: '', label: 'sessions', quip: `${round(inYear.length / 52, 1)} a week, every week` },
     { key: 'hours', value: Math.round(hours), display: thousands(hours), unit: 'h', label: 'on the clock', quip: `${round(hours / 24, 1)} days without stopping` },
@@ -373,7 +377,7 @@ export function buildYearReview(file, ctx, opts = {}) {
   const clockFace = inYear.length ? { hours: byHour, band: { key: topBand.key, label: topBand.label, pct: Math.round((inBand(topBand) / inYear.length) * 100) } } : null;
 
   return {
-    bookends, clock: clockFace, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
+    bookends, clock: clockFace, vs, offClock: offTheClock(opts.period, { shelf: opts.shelf, year }), offParts: offTheClockParts(opts.period, { shelf: opts.shelf, year }),
     year, nextYear: year + 1, cover, numbers, arc, days: { cols: dayCols, active: activeDays, legend: legendOf(inYear) },
     stars, hasStars: stars.length > 0, film: { reels, count: frames.length, from: frames[0]?.date || '' }, hasFilm: frames.length >= 6,
     months, races: { tickets: raceTickets, parkrun: parkrunStrip, count: races.length, slower, tour: raceYear.tour }, series: raceYear.series, hasSeries: raceYear.hasSeries,
@@ -498,6 +502,8 @@ function prEventsOf(inYear, fileOf) {
       if (!key || (label.group === 'hyrox' && !label.division)) continue;
       const value = num(rec.newValue ?? rec.value);
       if (!value) continue;
+      // a PB beats something: the first time on record (no previous value) is not one (James, 2026-12-15)
+      if (rec.previousValue == null) continue;
       out.push({ t: x.t, slug: x.e.slug, title: x.e.title || '', key, value, prev: rec.previousValue == null ? null : num(rec.previousValue), unit: String(rec.unit || ''), label });
     }
   }
@@ -560,11 +566,12 @@ function buildPbChapter(ev, start, end, byMonth) {
   for (const e of ev) byKey.set(e.key, [...(byKey.get(e.key) || []), e]);
   const series = [...byKey.entries()].map(([key, list]) => {
     const l = list[0].label;
-    // Where the year started: the first value set in it (a break's "previous" can be a stale
-    // number from before the records began).
-    const first = list[0].value;
     const last = list[list.length - 1].value;
     const lower = list[0].unit === 'seconds';
+    // Where the year started: the best before its first break (that break's previous value),
+    // when it is on the worse side; a stale one from before the records began is not.
+    const prev = list[0].prev;
+    const first = typeof prev === 'number' && prev > 0 && (lower ? prev > list[0].value : prev < list[0].value) ? prev : list[0].value;
     return { key, list, label: l, name: l.name, metric: l.metric, metricKey: l.metricKey, group: l.group, unit: list[0].unit, first, last, count: list.length, gain: lower ? (first - last) / Math.max(1, first) : (last - first) / Math.max(1e-9, first), lower };
   });
 

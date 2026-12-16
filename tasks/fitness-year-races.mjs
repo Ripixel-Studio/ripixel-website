@@ -145,6 +145,9 @@ export function buildRaceYear(inYear, fileOf, moments, o) {
  * the gaps between them are the roxzone.
  * @param {any[]} list
  */
+/** "Open Men's Doubles" → Doubles; relays as Relay; anything else is a solo race. @param {unknown} label */
+const divisionOf = (label) => (/doubles/i.test(String(label || '')) ? 'Doubles' : /relay/i.test(String(label || '')) ? 'Relay' : 'Solo');
+
 function hyroxSeries(list) {
   if (list.length < 2) return null;
   const longest = Math.max(...list.map((r) => num(r.hyrox.totalSeconds) || r.secs));
@@ -162,7 +165,7 @@ function hyroxSeries(list) {
     }
     const runs = h.segments.filter((/** @type {any} */ s) => s.isRun).map((/** @type {any} */ s) => num(s.durationSeconds)).filter(Boolean);
     return {
-      title: r.title, sub: r.sub, date: r.date, time: clock(total), href: r.href, pb: r.pb,
+      title: r.title, sub: r.sub, division: divisionOf(h.division?.label), total, date: r.date, time: clock(total), href: r.href, pb: r.pb,
       run: clock(num(h.runSeconds)), stations: clock(num(h.stationSeconds)), rox: clock(num(h.roxzoneSeconds)),
       runAvg: runs.length ? clock(runs.reduce((a, b) => a + b, 0) / runs.length) : '',
       width: round((total / longest) * 100, 2),
@@ -172,13 +175,21 @@ function hyroxSeries(list) {
       })),
     };
   });
-  const fastest = [...list].sort((a, b) => (num(a.hyrox.totalSeconds) || a.secs) - (num(b.hyrox.totalSeconds) || b.secs))[0];
+  // Fastest per division: a doubles time is not a solo one.
+  /** @type {Map<string, any>} */
+  const quickest = new Map();
+  for (const l of lanes) if (!quickest.has(l.division) || l.total < quickest.get(l.division).total) quickest.set(l.division, l);
+  const where = (/** @type {any} */ l) => `${l.title.replace(/^Hyrox /, '')}, ${l.time}`;
+  const fastest = quickest.size === 1
+    ? `Fastest: ${where([...quickest.values()][0])}${[...quickest.values()][0].sub ? ` (${[...quickest.values()][0].sub})` : ''}.`
+    : [...quickest.entries()].map(([d, l]) => `Fastest ${d.toLowerCase()}: ${where(l)}.`).join(' ');
   const ticks = [];
   for (let m = 15; m * 60 < longest; m += 15) ticks.push({ label: `${m}′`, left: round(((m * 60) / longest) * 100, 2) });
   return {
     kind: 'hyrox', key: 'hyrox', name: 'Hyrox', count: list.length, typeClass: 'fit-type--hybrid',
-    blurb: `${list.length} races, 8 km and 8 stations each time. Fastest: ${fastest.title.replace(/^Hyrox /, '')}, ${clock(num(fastest.hyrox.totalSeconds) || fastest.secs)}${fastest.sub ? ` (${fastest.sub})` : ''}.`,
-    lanes, ticks,
+    blurb: `${list.length} races, 8 km and 8 stations each time. ${fastest}`,
+    lanes: lanes.map(({ total, ...l }) => ({ ...l, fastest: quickest.get(l.division)?.title === l.title && quickest.get(l.division)?.date === l.date })),
+    ticks,
     stations: [...best.values()].map((s) => ({ label: s.label, time: clock(s.secs), where: s.where })),
   };
 }

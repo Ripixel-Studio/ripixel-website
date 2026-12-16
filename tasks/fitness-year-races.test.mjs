@@ -35,7 +35,7 @@ test('the tour leaves parkruns out; a title seen three times becomes a series', 
 
 test('hyrox races line up on one clock', () => {
   const seg = (key, isRun, off, d) => ({ key, label: key, isRun, startOffsetSeconds: off, durationSeconds: d });
-  const race = (slug, day, event, total) => ({ slug, file: { isRace: true, race: { raceType: 'hyrox', event, totalSeconds: total, runSeconds: 100, stationSeconds: 100, roxzoneSeconds: 10, division: { label: 'Open' }, segments: [seg('run_1', true, 0, 300), seg('skierg', false, 310, 240)] } }, day });
+  const race = (slug, day, event, total, division = "Open Men's Solo") => ({ slug, file: { isRace: true, race: { raceType: 'hyrox', event, totalSeconds: total, runSeconds: 100, stationSeconds: 100, roxzoneSeconds: 10, division: { label: division }, segments: [seg('run_1', true, 0, 300), seg('skierg', false, 310, 240)] } }, day });
   const rs = [race('h1', '2026-03-28', 'London', 5000), race('h2', '2026-09-27', 'Rome', 4400)];
   const files = new Map(rs.map((x) => [x.slug, x.file]));
   const list = rs.map((x) => s(x.slug, x.day, `Hyrox ${x.file.race.event}`, { durationSeconds: x.file.race.totalSeconds, distanceMeters: 0 }));
@@ -45,6 +45,19 @@ test('hyrox races line up on one clock', () => {
   assert.equal(hy.lanes[0].width, 100);
   assert.equal(hy.stations[0].time, '4:00');
   assert.match(hy.blurb, /Fastest: Rome/);
+  assert.deepEqual(hy.lanes.map((l) => [l.division, l.fastest]), [['Solo', false], ['Solo', true]]);
+});
+
+test('hyrox: the fastest in each division, a doubles time is not a solo one', () => {
+  const seg = (key, isRun, off, d) => ({ key, label: key, isRun, startOffsetSeconds: off, durationSeconds: d });
+  const race = (slug, day, event, total, division) => ({ slug, file: { isRace: true, race: { raceType: 'hyrox', event, totalSeconds: total, division: { label: division }, segments: [seg('run_1', true, 0, 300)] } }, day });
+  const rs = [race('h1', '2026-03-28', 'London Olympia', 5027, "Open Men's Solo"), race('h2', '2026-09-27', 'Rome', 4354, "Open Men's Doubles"),
+    race('h3', '2026-10-27', 'Birmingham', 4529, "Open Men's Doubles"), race('h4', '2026-10-28', 'Birmingham', 5382, "Open Men's Solo")];
+  const files = new Map(rs.map((x) => [x.slug, x.file]));
+  const list = rs.map((x) => s(x.slug, x.day, `Hyrox ${x.file.race.event}`, { durationSeconds: x.file.race.totalSeconds, distanceMeters: 0 }));
+  const hy = buildRaceYear(list, (slug) => files.get(slug), [], { showPhotos: false, start, end }).series.find((x) => x.kind === 'hyrox');
+  assert.deepEqual(hy.lanes.map((l) => [l.division, l.fastest]), [['Solo', true], ['Doubles', true], ['Doubles', false], ['Solo', false]]);
+  assert.match(hy.blurb, /Fastest solo: London Olympia, 1:23:47\. Fastest doubles: Rome, 1:12:34\./);
 });
 
 test('gym exercises go in the right drawer', () => {

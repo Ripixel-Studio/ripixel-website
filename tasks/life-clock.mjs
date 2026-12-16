@@ -115,7 +115,7 @@ export function weekKicker(start, end, now) {
  * calendar entry with no activity behind it yet, and the title hint the activity fallback
  * uses. Same keys as the activity tags, so a planned class and the class it becomes match.
  * @param {unknown} title
- * @returns {'run'|'ride'|'spin'|'hybrid'|'class'|'strength'|'pilates'|'yoga'|'walk'|'other'}
+ * @returns {'run'|'ride'|'spin'|'hybrid'|'hiit'|'strength'|'pilates'|'yoga'|'walk'|'other'}
  */
 export function tagOfTitle(title) {
   const t = String(title || '').toLowerCase();
@@ -125,7 +125,8 @@ export function tagOfTitle(title) {
   if (/yoga/.test(t)) return 'yoga';
   if (/\brun\b|running|parkrun|park run|\b\d+k\b|marathon/.test(t)) return 'run';
   if (/\bride\b|cycl|sportive|\bbike\b/.test(t)) return 'ride';
-  if (/bootcamp|crossfit|hiit|circuit|\berg|box ?fit|\bclass\b|conditioning|kettlebell/.test(t)) return 'class';
+  if (/lift class|lyft fit|lift fit/.test(t)) return 'strength';
+  if (/bootcamp|crossfit|hiit|circuit|\berg|box ?fit|\bclass\b|conditioning|kettlebell|\bburn\b|\bstep\b|groove|instructor'?s choice/.test(t)) return 'hiit';
   if (/strength|\bpt\b|weights|\bgym\b|\blift|press ups|\bcore\b/.test(t)) return 'strength';
   if (/\bwalk|\bhike/.test(t)) return 'walk';
   return 'other';

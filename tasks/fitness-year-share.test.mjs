@@ -300,9 +300,9 @@ describe('final review fixes', () => {
 
 describe('the regulars in the reel: Hyrox on its own card, the rest together', () => {
   const seg = (/** @type {boolean} */ isRun, /** @type {number} */ left) => ({ label: isRun ? 'Run' : 'SkiErg', isRun, time: '4:00', left, w: 5 });
-  const lane = (/** @type {string} */ title, /** @type {string} */ time, /** @type {number} */ width) => ({ title, sub: "Open Men's Solo", date: '28 Mar', time, width, segs: [seg(true, 0), seg(false, 6)], run: '40:00', stations: '30:00', rox: '6:00' });
+  const lane = (/** @type {string} */ title, /** @type {string} */ time, /** @type {number} */ width, division = 'Solo') => ({ title, sub: `Open Men's ${division}`, division, date: '28 Mar', time, width, segs: [seg(true, 0), seg(false, 6)], run: '40:00', stations: '30:00', rox: '6:00' });
   const hyrox = { kind: 'hyrox', name: 'Hyrox', count: 3, typeClass: 'fit-type--hyrox', blurb: '3 races.', ticks: [{ label: '15′', left: 20 }],
-    lanes: [lane('Hyrox London Olympia', '1:23:47', 93), lane('Hyrox Rome', '1:12:34', 80), lane('Hyrox Birmingham', '1:15:02', 84)],
+    lanes: [lane('Hyrox London Olympia', '1:23:47', 93), lane('Hyrox Rome', '1:12:34', 80, 'Doubles'), lane('Hyrox Birmingham', '1:29:42', 99)],
     stations: Array.from({ length: 8 }, (_, i) => ({ label: `S${i}`, time: '3:49', where: 'Birmingham' })) };
   const parkrun = { kind: 'parkrun', name: 'parkrun', count: 32, typeClass: 'fit-type--run', blurb: '32 Saturdays.', best: '22:10', bestWhen: 'Newark · 4 Apr', avg: '24:15',
     courses: [{ name: 'Newark', n: 27 }], dots: [{ left: 0, bottom: 40, best: false, pb: false, off: false }, { left: 50, bottom: 100, best: true, pb: true, off: false }] };
@@ -322,11 +322,17 @@ describe('the regulars in the reel: Hyrox on its own card, the rest together', (
     const h = yearDeckModel(review).cards.find((c) => c.id === 'hyrox');
     assert.equal(h.label, 'Hyrox');
     assert.equal(h.count, 3);
-    assert.deepEqual(h.lanes.map((l) => l.fastest), [false, true, false]);
+    // fastest per division: a doubles time is not a solo one
+    assert.deepEqual(h.lanes.map((l) => l.fastest), ['FASTEST SOLO', 'FASTEST DOUBLES', '']);
     assert.deepEqual(h.lanes[0].segs, [{ isRun: true, left: 0, w: 5 }, { isRun: false, left: 6, w: 5 }]);
     assert.equal(h.lanes[0].width, 93);
     assert.equal(h.stations.length, 8);
-    assert.deepEqual(h.best, { title: 'Hyrox Rome', time: '1:12:34' });
+    assert.deepEqual(h.best, [{ division: 'Solo', title: 'Hyrox London Olympia', time: '1:23:47' }, { division: 'Doubles', title: 'Hyrox Rome', time: '1:12:34' }]);
+  });
+  test('hyrox: all in one division, the sticker just says fastest', () => {
+    const solo = { ...hyrox, lanes: [lane('A', '1:30:00', 99), lane('B', '1:20:00', 90)] };
+    const h = yearDeckModel({ ...review, series: [solo] }).cards.find((c) => c.id === 'hyrox');
+    assert.deepEqual(h.lanes.map((l) => l.fastest), ['', 'FASTEST']);
   });
 
   test('the regulars: parkrun, the club, the streak and the repeat races, in that order', () => {
@@ -349,5 +355,25 @@ describe('the regulars in the reel: Hyrox on its own card, the rest together', (
     assert.ok(only.includes('hyrox') && !only.includes('regulars'));
     const one = yearDeckModel({ ...review, series: [{ ...hyrox, count: 1, lanes: hyrox.lanes.slice(0, 1) }, parkrun] }).cards.map((c) => c.id);
     assert.ok(!one.includes('hyrox') && one.includes('regulars'));
+  });
+});
+
+describe('on last year in the reel', () => {
+  const vs = { year: 2025, items: [
+    { tag: 'run', metric: 'km', big: '+329 km', what: 'more running', detail: '334 km → 663 km', n: 329, typeClass: 'fit-type--run', score: 3 },
+    { tag: '', metric: 'hours', big: '3.5×', what: 'as much time training', detail: '123 h → 442 h', n: 3.5, typeClass: '', score: 4 },
+  ] };
+  test('right after the numbers: the gains with their inks, the year they beat', () => {
+    const d = yearDeckModel({ year: 2026, nextYear: 2027, numbers: [{ key: 'sessions', value: 5, display: '5', label: 'sessions' }], vs });
+    const ids = d.cards.map((c) => c.id);
+    assert.equal(ids[ids.indexOf('numbers') + 1], 'vs');
+    const c = d.cards.find((x) => x.id === 'vs');
+    assert.equal(c.label, 'On last year');
+    assert.equal(c.year, 2025);
+    assert.deepEqual(c.items[0], { big: '+329 km', what: 'more running', detail: '334 km → 663 km', ink: inkOf('fit-type--run') });
+    assert.equal(c.items[1].ink, '');
+  });
+  test('nothing to compare with: no scene', () => {
+    assert.ok(!yearDeckModel({ year: 2026, nextYear: 2027, vs: null }).cards.some((c) => c.id === 'vs'));
   });
 });

@@ -1,6 +1,6 @@
 // Hyrox (the page's chapter 06, the regulars). Every race replayed at once on one clock:
 // the lanes build run by run and station by station as a race clock ticks up, each finish
-// time stamps as its lane ends, the fastest takes the sticker; then the best at each
+// time stamps as its lane ends, the fastest in each division (solo, doubles) takes a sticker; then the best at each
 // station pops in, two rows of four.
 import React from 'react';
 import { useCurrentFrame, interpolate } from 'remotion';
@@ -62,7 +62,7 @@ export const Hyrox = ({ card, deck }) => {
                   <div style={{ position: 'absolute', left: l.width * scale + 12, top: -4, fontFamily: D, fontSize: 44, lineHeight: 1, transform: `scale(${0.4 + 0.6 * st})`, transformOrigin: 'left center', color: l.fastest ? MAG : INK }}>{l.time}</div>
                 )}
                 {l.fastest && fst > 0.01 && (
-                  <div style={{ position: 'absolute', right: -6, top: -44, background: YEL, border: `3px solid ${INK}`, fontFamily: D, fontSize: 26, padding: '2px 12px', boxShadow: `4px 4px 0 ${MAG}`, transform: `rotate(${8 - (1 - fst) * 40}deg) scale(${fst})` }}>FASTEST</div>
+                  <div style={{ position: 'absolute', right: -6, top: -58, background: YEL, border: `3px solid ${INK}`, fontFamily: D, fontSize: 26, padding: '2px 12px', boxShadow: `4px 4px 0 ${MAG}`, transform: `rotate(${8 - (1 - fst) * 40}deg) scale(${fst})` }}>{l.fastest}</div>
                 )}
               </div>
             </div>

@@ -150,6 +150,12 @@ export function yearDeckModel(review, opts = {}) {
   if (picked.length) {
     cards.push({ id: 'numbers', label: 'The numbers', numbers: picked.map((/** @type {any} */ n) => ({ display: String(n.display), unit: String(n.unit || ''), label: String(n.label || ''), quip: String(n.quip || '') })) });
   }
+  // on last year: the standout gains (tasks/fitness-year-vs.mjs), right after the numbers
+  const vs = review?.vs;
+  if (vs && Array.isArray(vs.items) && vs.items.length) {
+    cards.push({ id: 'vs', label: 'On last year', year: Number(vs.year) || year - 1,
+      items: vs.items.slice(0, 6).map((/** @type {any} */ x) => ({ big: String(x.big || ''), what: String(x.what || ''), detail: String(x.detail || ''), ink: x.typeClass ? inkOf(x.typeClass) : '' })) });
+  }
   if (review?.days?.cols?.length) {
     const active = Number(review.days.active) || 0;
     const blocks = monthBlocks(review.days, year);
@@ -198,15 +204,20 @@ export function yearDeckModel(review, opts = {}) {
   const hy = series.find((/** @type {any} */ x) => x?.kind === 'hyrox');
   if (hy && Array.isArray(hy.lanes) && hy.lanes.length >= 2) {
     const secs = (/** @type {string} */ t) => String(t || '').split(':').reduce((a, v) => a * 60 + (Number(v) || 0), 0) || Infinity;
-    const fastest = hy.lanes.reduce((b, l, i) => (secs(l.time) < secs(hy.lanes[b].time) ? i : b), 0);
+    // Fastest per division (a doubles time is not a solo one); one division, just FASTEST.
+    const div = (/** @type {any} */ l) => String(l.division || 'Solo');
+    /** @type {Map<string, number>} */
+    const quickest = new Map();
+    hy.lanes.forEach((/** @type {any} */ l, /** @type {number} */ i) => { const q = quickest.get(div(l)); if (q === undefined || secs(l.time) < secs(hy.lanes[q].time)) quickest.set(div(l), i); });
+    const tag = (/** @type {number} */ i) => (quickest.get(div(hy.lanes[i])) !== i ? '' : quickest.size > 1 ? `FASTEST ${div(hy.lanes[i]).toUpperCase()}` : 'FASTEST');
     cards.push({
       id: 'hyrox', label: 'Hyrox', count: Number(hy.count) || hy.lanes.length, blurb: String(hy.blurb || ''),
       lanes: hy.lanes.slice(0, 6).map((/** @type {any} */ l, /** @type {number} */ i) => ({
-        title: clip(String(l.title || '').replace(/^Hyrox /, ''), 24), sub: clip(l.sub, 30), date: String(l.date || ''), time: String(l.time || ''), width: Number(l.width) || 0, fastest: i === fastest,
+        title: clip(String(l.title || '').replace(/^Hyrox /, ''), 24), sub: clip(l.sub, 30), date: String(l.date || ''), time: String(l.time || ''), width: Number(l.width) || 0, fastest: tag(i),
         segs: (l.segs || []).map((/** @type {any} */ g) => ({ isRun: !!g.isRun, left: Number(g.left) || 0, w: Number(g.w) || 0 })),
       })),
       stations: (hy.stations || []).slice(0, 8).map((/** @type {any} */ x) => ({ label: String(x.label || ''), time: String(x.time || ''), where: String(x.where || '') })),
-      best: { title: String(hy.lanes[fastest].title || ''), time: String(hy.lanes[fastest].time || '') },
+      best: [...quickest.entries()].map(([d, i]) => ({ division: d, title: String(hy.lanes[i].title || ''), time: String(hy.lanes[i].time || '') })),
     });
   }
   const pk = series.find((/** @type {any} */ x) => x?.kind === 'parkrun');
