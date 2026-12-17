@@ -85,13 +85,13 @@
           "type": 301
         },
         {
-          "source": "/life/sessions/hiit",
-          "destination": "/life/sessions/class",
+          "source": "/life/sessions/class",
+          "destination": "/life/sessions/hiit",
           "type": 301
         },
         {
-          "source": "/life/sessions/hiit/:page",
-          "destination": "/life/sessions/class",
+          "source": "/life/sessions/class/:page",
+          "destination": "/life/sessions/hiit/:page",
           "type": 301
         },
         {
