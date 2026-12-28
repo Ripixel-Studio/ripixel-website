@@ -6,7 +6,8 @@
  *
  * The time a race counts with:
  *   - Hyrox: the official total from the file's `race` key (raceOf, the ROXFIT splits);
- *   - parkrun: the official finish time from the parkrun result (parkrunInfo);
+ *   - parkrun: the official finish time from the parkrun result (parkrunInfo); a recording
+ *     stopped short of 5k counts only once that is in;
  *   - anything else, and either of those without the official time: the elapsed duration.
  *
  * A row whose attempts differ by more than DISTANCE_SPREAD in distance (a lapped trail
@@ -60,6 +61,9 @@ export function roadDistance(v) {
 
 /** Attempts further apart than this (as a share of the shortest) are not one course. */
 export const DISTANCE_SPREAD = 0.1;
+
+/** Every parkrun is this far, whatever his recording says. */
+const PARKRUN_METRES = 5000;
 
 /** How each road distance is written on its row. */
 const ROAD_LABEL = /** @type {Record<string, string>} */ ({ '5k': '5k', '10k': '10k', '10 miles': '10 miles', 'half marathon': 'Half marathon', marathon: 'Marathon' });
@@ -178,7 +182,13 @@ export function buildRacePbs(activities, extras = {}) {
     const type = known.has(file.raceType) ? file.raceType : 'other';
     const { seconds, official } = raceTime(file, type);
     if (seconds <= 0) continue;
-    const metres = num(file.entry?.distanceMeters) || num(file.activity?.distanceMeters);
+    let metres = num(file.entry?.distanceMeters) || num(file.activity?.distanceMeters);
+    // A parkrun whose recording stopped early (a 4k saved mid-run): its clock is not a 5k
+    // time, so it waits for the official one, which is for the full course.
+    if (type === 'parkrun' && metres > 0 && metres < PARKRUN_METRES * (1 - DISTANCE_SPREAD)) {
+      if (!official) continue;
+      metres = PARKRUN_METRES;
+    }
     const division = type === 'hyrox' ? String(file.race?.division?.label || '').trim() : '';
     let variant = division || String(file.raceVariant || '').trim() || (RACE_TYPES.find(([k]) => k === type)?.[1] ?? 'Other');
     if (type === 'road') {

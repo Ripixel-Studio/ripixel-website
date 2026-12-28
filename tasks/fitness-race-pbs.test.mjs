@@ -110,6 +110,32 @@ describe('race PBs', () => {
     assert.equal(fell.best.time, '23:20');
   });
 
+  test('a parkrun recording stopped short counts only with its official 5k time', () => {
+    const full = [
+      race({ type: 'parkrun', variant: 'Riverside', date: '2026-01-03', secs: 1500, metres: 5050, title: 'Riverside parkrun' }),
+      race({ type: 'parkrun', variant: 'Riverside', date: '2026-01-10', secs: 1400, metres: 5080, title: 'Riverside parkrun' }),
+      race({ type: 'road', variant: '5k', date: '2026-02-08', secs: 1450, metres: 5000 }),
+    ];
+    /** @param {any} [activity] */
+    const short = (activity) => race({ type: 'parkrun', variant: 'Riverside', date: '2026-03-07', secs: 1150, metres: 4000, title: 'Riverside parkrun', activity });
+    /** @param {any[]} files @param {string} key */
+    const row = (files, key) => /** @type {any} */ (buildRacePbs(files).find((g) => g.key === key)?.rows[0]);
+
+    // No official time yet: the 4k clock is not a parkrun time, so the board is unchanged.
+    const waiting = [...full, short()];
+    assert.equal(row(waiting, 'parkrun').attempts, 2);
+    assert.equal(row(waiting, 'parkrun').varies, false);
+    assert.equal(row(waiting, 'parkrun').best.time, '23:20');
+    assert.equal(row(waiting, 'road').best.time, '23:20');
+
+    // The official time is for the whole 5k: it counts, and the course still has a PB.
+    const settled = [...full, short({ enrichments: { parkrun: { finishTime: '24:10' } } })];
+    assert.equal(row(settled, 'parkrun').attempts, 3);
+    assert.equal(row(settled, 'parkrun').varies, false);
+    assert.equal(row(settled, 'parkrun').best.time, '23:20');
+    assert.equal(row(settled, 'parkrun').latest.time, '24:10');
+  });
+
   test('no races: no groups, and no section on the page', () => {
     assert.deepEqual(buildRacePbs([]), []);
     assert.deepEqual(buildRacePbs(/** @type {any} */ (undefined)), []);
