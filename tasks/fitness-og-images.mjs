@@ -350,7 +350,14 @@ export function fitnessOgImagesTask(config = {}) {
       for (const [key, review] of yearReviews) {
         try {
           const d = await renderYearDeck(review, { ...cfg, key, url: `/life/roundup/${key}`, siteUrl: g.siteUrl, offline, logger: ctx.logger });
-          if (d.cards.length) fitnessYearDecks[key] = d;
+          // …and the people: a reel per group, and the carousel (tasks/fitness-year-people.mjs)
+          const { renderPeople } = await import('./fitness-year-people.mjs');
+          const p = await renderPeople(g.fitnessIndex?.activities || [], { ...cfg, key, offline, logger: ctx.logger });
+          if (p.reels.length || p.slides.length) {
+            d.people = { reels: p.reels, slides: p.slides, tags: [...new Set(p.slides.flatMap((s) => s.tags))] };
+            ctx.logger.info(`Year people ${key}: ${p.reels.length} reels, ${p.slides.length} slides (${p.rendered} rendered, ${p.cached} from cache)`);
+          } else ctx.logger.info(`Year people ${key}: none`);
+          if (d.cards.length || d.people) fitnessYearDecks[key] = d;
           ctx.logger.info(`Year deck ${key}: ${d.cards.length} story cards (${d.rendered} rendered, ${d.cached} from cache)${d.video ? `, a ${d.video.reel.seconds} s reel and ${d.video.story.length} story part${d.video.story.length === 1 ? '' : 's'}` : ', no video'}`);
         } catch (e) {
           ctx.logger.warn(`Year deck ${key} unavailable: ${errMsg(e)}`);

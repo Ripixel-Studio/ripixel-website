@@ -9,6 +9,7 @@ import { registerRoot, Composition, AbsoluteFill, Sequence, useCurrentFrame, int
 import { timeline, totalFrames, storyParts, WIPE, FPS } from './timeline.mjs';
 import { SCENES } from './scenes/index.js';
 import { PAPER, SafeProvider, Band, Wipe } from './motion.jsx';
+import { PeopleCompositions } from './people/index.jsx';
 
 /** A slow push-in across the whole scene, so a scene never sits dead still once its entrances land. */
 const Push = ({ frames, children }) => {
@@ -62,4 +63,4 @@ const Root = () => (
   />
 );
 
-registerRoot(Root);
+registerRoot(() => <><Root /><PeopleCompositions /></>);

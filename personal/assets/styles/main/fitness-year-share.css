@@ -110,5 +110,22 @@
 }
 
 
+/* Share the people (personal/partials/yr-people.html): a reel per group, and the grid post. */
+.yr-people { box-shadow: 8px 8px 0 var(--ink-magenta), 11px 11px 0 var(--ink); }
+.yr-people__sub { margin: 14px 0 0; font: 400 32px/1 var(--f-disp); text-transform: uppercase; }
+.yr-people__reel, .yr-people__slide { flex: 0 0 210px; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
+.yr-people__reel video, .yr-people__slide img {
+  display: block; width: 100%; height: auto; background: var(--ink);
+  border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+}
+.yr-people__reel video { aspect-ratio: 9 / 16; }
+.yr-people__slide img { aspect-ratio: 3 / 4; }
+.yr-people__row { display: flex; gap: 8px; }
+.yr-people__tags { font: 12px/1.45 var(--f-mono); overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .yr-people { box-shadow: 5px 5px 0 var(--ink-magenta), 8px 8px 0 var(--ink); }
+  .yr-people__reel, .yr-people__slide { flex-basis: min(58vw, 230px); }
+}
+
 /* Owner view only: hidden unless head.html marked this device as James's (html[data-me]). */
 html:not([data-me]) .yr-share { display: none !important; }

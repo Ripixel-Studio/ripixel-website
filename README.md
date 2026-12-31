@@ -220,6 +220,27 @@ the year roundup's share deck as motion: twelve scenes in the riso zine look, re
 - Preview without a site build: `node scripts/reel-preview.mjs --year 2026 [--scenes
   cover,numbers] [--cut reel|story|both] [--stills] [--out DIR]`, or pass a `deck.json`.
 
+**The people reels** are the same year by who was there: a 25–45 s reel per group James
+trained with, and an Instagram carousel (3:4: a top slide, then a slide per group) to tag
+them in. Every year from 2026 gets them with no help, in the same build.
+
+- `tasks/fitness-year-people.mjs` — `GROUPS` (what a group is, its inks, its scenes in
+  order); `assessGroups` keeps the ones with 12+ sessions and 6+ photos of other people that
+  year, and gives any new regular thing (same title, same bar) a reel of its own;
+  `renderPeople` writes `people-<id>.mp4`/`.jpg` and `post-<n>.jpg` beside the stats reel,
+  each cached by its own deck. Shown by `personal/partials/yr-people.html` (owner only).
+- `reel/people/` — the scenes, the slides, `layout.mjs` (photo framing, scene lengths).
+- `scripts/photo-faces.py` — where the faces are, for cropping and counting. Detection only
+  (YuNet, `scripts/models/`), never recognition. Needs Python with onnxruntime, numpy and
+  Pillow: `$FACES_PYTHON`, else `~/jarvis/.venv`. Without it only a curated year has reels.
+- **Nobody is named on screen**: James does that in the description or over the reel.
+- `tasks/year-people/<year>.json` (optional) curates a year: photos and their order, a
+  verbatim quote, a group photo to pan, the handles to tag. Keep children from being the
+  subject of a crop. `node scripts/year-people-club.mjs <club checkout> <year>` prints the
+  running club's numbers for its `club` field.
+- Preview: `node scripts/people-preview.mjs --year 2026 [--only dean,top] [--stills|--posts]
+  [--auto] [--out DIR]` (`--auto` ignores the curation).
+
 **The overlay studio** (`/life/studio`; design: `docs/superpowers/specs/2026-12-12-overlay-studio-design.md`)
 is where James gets his overlays now. Every activity, race weekend and roundup page has an
 owner-only **Download** button (`personal/partials/studio-link.html`, `fitness-share.css`;
