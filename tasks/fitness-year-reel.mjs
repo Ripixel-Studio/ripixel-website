@@ -144,3 +144,29 @@ export async function renderReel(o) {
   }
   return { reel: { path: reelPath, seconds: reelComp.durationInFrames / 30 }, story, cards };
 }
+
+const quiet = { logLevel: /** @type {const} */ ('error'), timeoutInMilliseconds: 600_000 };
+
+/**
+ * One group's people reel (reel/people/): the MP4, and its first frame as the poster.
+ * @param {{ deck: any, video: string, poster: string, chrome: string, serveUrl: string }} o
+ * @returns {Promise<{ seconds: number }>}
+ */
+export async function renderPeopleReel(o) {
+  const { selectComposition, renderMedia, renderStill } = await import('@remotion/renderer');
+  const common = { ...quiet, serveUrl: o.serveUrl, browserExecutable: o.chrome };
+  const composition = await selectComposition({ ...common, id: 'People', inputProps: { deck: o.deck } });
+  const inputProps = composition.props;
+  await renderStill({ ...common, composition, inputProps, frame: 0, output: o.poster, imageFormat: 'jpeg', jpegQuality: 88 });
+  await renderMedia({ ...common, composition, inputProps, outputLocation: o.video, codec: 'h264', crf: 20, pixelFormat: 'yuv420p', enforceAudioTrack: true });
+  return { seconds: composition.durationInFrames / 30 };
+}
+
+/** One slide of the people carousel. @param {{ slide: any, output: string, chrome: string, serveUrl: string }} o */
+export async function renderPeopleSlide(o) {
+  const { selectComposition, renderStill } = await import('@remotion/renderer');
+  const common = { ...quiet, serveUrl: o.serveUrl, browserExecutable: o.chrome };
+  const composition = await selectComposition({ ...common, id: 'PeoplePost', inputProps: { slide: o.slide } });
+  await renderStill({ ...common, composition, inputProps: composition.props, output: o.output, imageFormat: 'jpeg', jpegQuality: 92 });
+  return {};
+}

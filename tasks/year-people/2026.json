@@ -1,0 +1,679 @@
+{
+ "year": 2026,
+ "_about": "The people reels, curated: photo refs are <activity slug>#<n-th photo>, with @x,y,w,h (fractions) to say who to frame. Every field is optional; what is missing is chosen by tasks/fitness-year-people.mjs. No names of people: James adds those himself, in the post's description or as text over the reel. club.runners is how many different people ran.",
+ "move": {
+  "dean": [
+   "hyrox-class-2026-11-05-03b148"
+  ]
+ },
+ "top": {
+  "photos": [
+   "bingham-sunday-running-club-1s-2026-09-06#0",
+   "push-focused-hyrox-pt-2026-07-30#0",
+   "hyrox-class-2026-11-19#1",
+   "newark-parkrun-2026-05-30#1",
+   "glutes-core-reformer-pilates-2026-03-18#0",
+   "stilton-stumble-2026-10-11#1",
+   "burghley-7-run-2026-03-01#0",
+   "pilates-circuit-2026-06-20#0",
+   "hyrox-rome-011234-2026-09-27#0"
+  ],
+  "line": "Surrounded by more friends than I've ever had."
+ },
+ "groups": {
+  "dean": {
+   "cover": "push-focused-hyrox-pt-2026-07-30#0",
+   "tags": [
+    "@dmmich.the_coach",
+    "@ironhq.uk"
+   ],
+   "photos": [
+    "push-focused-hyrox-pt-2026-07-30#0",
+    "chest-strength-pt-2026-12-29#1",
+    "pull-focused-hyrox-pt-2026-08-11#0",
+    "back-strength-pt-2026-12-17#0",
+    "pull-focused-hyrox-pt-2026-07-07#1",
+    "half-hyrox-pt-2026-11-18#0",
+    "hyrox-pt-2026-09-02#0",
+    "lower-body-strength-pt-2026-11-10#0",
+    "push-focused-hyrox-pt-2026-08-06#0",
+    "long-intervals-pt-2026-10-09#0",
+    "back-biceps-pt-2026-06-03#0",
+    "hyrox-pt-2026-08-26#2",
+    "shoulders-and-legs-2026-07-02#1",
+    "hyrox-pt-2026-09-17#0",
+    "hyrox-pt-2026-08-07#0",
+    "push-focused-hyrox-pt-2026-07-24#0",
+    "lower-body-strength-2026-10-13#0",
+    "back-biceps-pt-2026-05-27#3",
+    "full-body-pt-2026-08-20#0",
+    "chest-triceps-pt-2026-06-16#1",
+    "chest-strength-pt-2026-12-29#0",
+    "push-focused-hyrox-pt-2026-08-27#1",
+    "pull-focused-hyrox-pt-2026-08-04#1",
+    "pull-focused-hyrox-pt-2026-07-28#0",
+    "lower-body-pt-2026-03-16#0",
+    "upper-body-pt-2026-02-27#0",
+    "upper-body-pt-2026-03-06#0",
+    "shoulders-and-legs-2026-07-02#0",
+    "push-focused-hyrox-pt-2026-08-06#1",
+    "hyrox-pt-2026-09-11#0",
+    "hyrox-prep-pt-2026-03-13#0",
+    "hyrox-prep-pt-2026-03-13#1",
+    "long-intervals-pt-2026-10-14#3",
+    "strength-stations-pt-2026-11-12#0",
+    "chest-triceps-pt-2026-06-09#0",
+    "hyrox-pt-2026-08-07#1"
+   ],
+   "pan": {
+    "photo": "bingham-bootcamp-2026-05-21#0",
+    "title": "And the Thursday lot",
+    "sub": "Bingham Bootcamp, on the field"
+   },
+   "slam": {
+    "title": "Then we raced together",
+    "shots": [
+     {
+      "photo": "hyrox-sim-2026-02-01#0",
+      "big": "Hyrox sim",
+      "small": "1 Feb"
+     },
+     {
+      "photo": "nottingham-10k-winter-warmer-2026-02-21#1",
+      "big": "Nottingham 10k",
+      "small": "21 Feb"
+     },
+     {
+      "photo": "burghley-7-run-2026-03-01#0",
+      "big": "Burghley 7",
+      "small": "1 Mar"
+     },
+     {
+      "photo": "rutland-10km-2026-2026-06-20#0",
+      "big": "Rutland 10k",
+      "small": "20 Jun"
+     },
+     {
+      "photo": "spartan-race-2026-07-11#0",
+      "big": "Spartan Sprint",
+      "small": "11 Jul · muddy bois"
+     },
+     {
+      "photo": "530-nottingham-5k-2026-07-17#0",
+      "big": "5.30am 5k",
+      "small": "17 Jul"
+     },
+     {
+      "photo": "hyrox-simulation-open-mens-dou-2026-08-23#0",
+      "big": "Doubles sim",
+      "small": "23 Aug · one hour and two minutes"
+     },
+     {
+      "photo": "hyrox-rome-011234-2026-09-27#2",
+      "big": "Hyrox Rome",
+      "small": "27 Sep · doubles · 1:12:34"
+     }
+    ]
+   },
+   "quote": {
+    "photo": "chest-strength-pt-2026-12-29#1",
+    "text": "Last session of the year! And what a year it's been",
+    "when": "31 December"
+   },
+   "post": [
+    "push-focused-hyrox-pt-2026-07-30#0",
+    "bingham-bootcamp-2026-05-21#0",
+    "nottingham-10k-winter-warmer-2026-02-21#1",
+    "hyrox-rome-011234-2026-09-27#2",
+    "pull-focused-hyrox-pt-2026-08-11#0"
+   ],
+   "big": [
+    "hyrox-pt-2026-09-02#0",
+    "bingham-bootcamp-2026-05-21#0",
+    "long-intervals-pt-2026-10-09#0",
+    "back-biceps-pt-2026-06-03#0"
+   ]
+  },
+  "bsrc": {
+   "cover": "bingham-sunday-running-club-1s-2026-09-06#0",
+   "tags": [
+    "@sundayrunclub_bingham"
+   ],
+   "photos": [
+    "bingham-sunday-running-club-1s-2026-09-06#0",
+    "bingham-sunday-running-club-32-2026-10-04#0",
+    "bingham-sunday-running-club-27-2026-08-02#0",
+    "bingham-sunday-running-club-2026-05-31#0",
+    "bingham-sunday-running-club-28-2026-08-09#0",
+    "bingham-sunday-running-club-26-2026-07-26#0",
+    "bingham-sunday-running-club-35-2026-11-22#0",
+    "bingham-sunday-running-club-35-2026-11-22#1",
+    "bingham-sunday-running-club-34-2026-11-08#0",
+    "bingham-sunday-running-club-33-2026-10-25#0",
+    "bingham-sunday-running-club-31-2026-09-20#0",
+    "bingham-sunday-running-club-35-2026-11-15#0",
+    "bingham-sunday-running-club-36-2026-12-13#0",
+    "bingham-sunday-running-club-19-2026-03-15#1",
+    "bingham-sunday-running-club-18-2026-03-08#0",
+    "bingham-sunday-running-club-17-2026-02-22#0",
+    "bingham-sunday-running-club-2026-02-01#0",
+    "bingham-sunday-running-club-2026-02-08#0",
+    "bingham-sunday-running-club-1s-2026-09-06#1",
+    "bingham-sunday-running-club-1s-2026-09-06#2",
+    "bingham-sunday-running-club-1s-2026-09-06#4",
+    "bingham-sunday-running-club-18-2026-03-08#2",
+    "bingham-sunday-running-club-29-2026-08-30#0",
+    "morning-run-2026-07-19#0",
+    "bingham-sunday-running-club-1s-2026-09-06#5",
+    "bingham-sunday-running-club-16-2026-02-15#0"
+   ],
+   "pan": {
+    "photo": "bingham-sunday-running-club-1s-2026-09-06#0",
+    "title": "Thirty for our first birthday",
+    "sub": "6 September",
+    "back": true
+   },
+   "quote": {
+    "photo": "bingham-sunday-running-club-1s-2026-09-06#4",
+    "text": "My heart is so full, what a lovely morning celebrating one year of BSRC",
+    "when": "6 September"
+   },
+   "post": [
+    "bingham-sunday-running-club-1s-2026-09-06#0",
+    "bingham-sunday-running-club-32-2026-10-04#0",
+    "bingham-sunday-running-club-27-2026-08-02#0",
+    "bingham-sunday-running-club-35-2026-11-22#1",
+    "bingham-sunday-running-club-1s-2026-09-06#1"
+   ]
+  },
+  "code": {
+   "cover": "hyrox-class-2026-11-19#1",
+   "tags": [
+    "@codefitnessuk"
+   ],
+   "photos": [
+    "hyrox-class-2026-11-19#1",
+    "hybrid-class-2026-12-07#0",
+    "hyrox-class-2026-10-15#0",
+    "hyrox-class-2026-10-22#0",
+    "hybrid-class-2026-11-30#0",
+    "hybrid-class-2026-09-07#0",
+    "hyrox-class-2026-09-01#0",
+    "hybrid-spin-2026-07-31#0",
+    "hybrid-class-2026-08-06#1",
+    "hybrid-class-2026-07-02#0",
+    "hyrox-class-2026-06-09#0",
+    "hybrid-class-2026-06-11#0",
+    "hyrox-class-2026-10-06#0",
+    "hyrox-class-2026-10-08#0",
+    "bootcamp-class-2026-05-21#0",
+    "hybrid-class-2026-03-18#0",
+    "hybrid-class-2026-03-11#0",
+    "hybrid-spinning-class-2026-03-13#0",
+    "hybrid-class-2026-03-25#0",
+    "hybrid-class-2026-03-09#0",
+    "hyrox-class-2026-03-12#0",
+    "hyrox-class-2026-11-17#0",
+    "hyrox-class-2026-08-11#0",
+    "hybrid-class-2026-08-10#0",
+    "hyrox-class-2026-03-19#0",
+    "spinning-class-2026-03-06#1",
+    "spinning-class-2026-02-27#0",
+    "bootcamp-2026-05-25#0",
+    "hybrid-class-2026-03-05#0",
+    "hyrox-class-2026-03-05#0",
+    "bootcamp-class-2026-03-12#0",
+    "bootcamp-class-2026-03-20#0",
+    "bootcamp-class-2026-03-19#0",
+    "hyrox-class-2026-12-22#1",
+    "bootcamp-2026-10-13#0",
+    "hybrid-class-2026-05-27#0",
+    "hyrox-class-2026-11-10#0",
+    "hyrox-class-2026-07-21#0",
+    "hyrox-class-2026-03-04#0",
+    "hybrid-class-2026-03-16#0",
+    "hyrox-class-2026-03-12#1",
+    "hybrid-class-2026-08-06#2"
+   ],
+   "pan": {
+    "photo": "hyrox-class-2026-11-19#0",
+    "title": "The core code crew",
+    "sub": "19 November"
+   },
+   "quote": {
+    "photo": "hyrox-class-2026-03-12#0",
+    "text": "Such a fun session too with great people",
+    "when": "12 March, class four of four"
+   },
+   "post": [
+    "hyrox-class-2026-11-19#1",
+    "hybrid-class-2026-12-07#0",
+    "hyrox-class-2026-10-15#0",
+    "hyrox-class-2026-10-22#0",
+    "hybrid-class-2026-08-06#2"
+   ]
+  },
+  "parkrun": {
+   "cover": "newark-parkrun-2026-05-30#1",
+   "tags": [
+    "@stevekingtalks",
+    "@_sarahmoffat",
+    "@adam_titi",
+    "@isabellaschiavo",
+    "@becjmurphy"
+   ],
+   "photos": [
+    "newark-parkrun-2026-05-30#1",
+    "newark-parkrun-2026-02-07#0",
+    "newark-parkrun-23-2026-03-07#1",
+    "doddington-hall-parkrun-22-2026-02-14#0",
+    "newark-parkrun-2026-01-31#0",
+    "newark-parkrun-34-2026-07-25#0",
+    "sherwood-pines-parkrun-40-2026-10-03#0",
+    "newark-parkrun-36-2026-08-22#2",
+    "newark-parkrun-33-2026-07-18#1",
+    "newark-parkrun-24-2026-03-14#0",
+    "newark-parkrun-44-2026-11-14#0",
+    "newark-parkrun-35-2026-08-01#0",
+    "newark-parkrun-42-2026-10-24#1",
+    "newark-parkrun-33-2026-07-18#2",
+    "doddington-hall-parkrun-25-2026-03-21#1",
+    "newark-parkrun-29-2026-05-23#0",
+    "newark-parkrun-2026-05-30#0",
+    "newark-parkrun-47-2026-12-26#0",
+    "newark-parkrun-24-2026-03-14#1",
+    "newark-parkrun-34-2026-07-25#1",
+    "newark-parkrun-32-2026-07-04#0"
+   ],
+   "quote": {
+    "photo": "newark-parkrun-29-2026-05-23#0@0.53,0.29,0.2,0.34",
+    "text": "Love getting out there on a Saturday morning with Dad",
+    "when": "23 May"
+   },
+   "post": [
+    "newark-parkrun-2026-05-30#1",
+    "newark-parkrun-2026-02-07#0",
+    "doddington-hall-parkrun-22-2026-02-14#0",
+    "sherwood-pines-parkrun-40-2026-10-03#0",
+    "newark-parkrun-24-2026-03-14#0"
+   ]
+  },
+  "pilates": {
+   "cover": "glutes-core-reformer-pilates-2026-03-18#0",
+   "tags": [
+    "@anasa_pilates",
+    "@margie_anasa",
+    "@amanda_j_rushby",
+    "@reformer_laura",
+    "@stevekingtalks",
+    "@_sarahmoffat"
+   ],
+   "photos": [
+    "glutes-core-reformer-pilates-2026-03-18#0",
+    "core-stretch-reformer-pilates-2026-03-27#0",
+    "pilates-circuit-2026-06-20#0",
+    "slow-flow-and-core-stretch-pil-2026-07-10#0",
+    "slow-flow-pilates-2026-07-01#0",
+    "pilates-circuit-newark-2026-08-08#0",
+    "dynamic-flow-pilates-newark-2026-08-08#0",
+    "glutes-core-pilates-2026-06-30#0",
+    "tower-pilates-2026-07-24-fe8a2c#0",
+    "slow-flow-pilates-2026-07-22#1",
+    "pilates-circuit-2026-07-18#0",
+    "glutes-core-pilates-2026-11-10#0",
+    "slow-flow-reformer-pilates-2026-03-10#0",
+    "glutes-core-2026-08-14#1",
+    "slow-flow-pilates-2026-05-20#0",
+    "slow-flow-pilates-2026-06-01-857813#0",
+    "sweat-sculpt-pilates-2026-07-28#1",
+    "slow-flow-pilates-2026-07-22#0",
+    "glutes-core-reformer-pilates-2026-03-18#1",
+    "pilates-sauna-2026-08-09#0"
+   ],
+   "quote": {
+    "photo": "slow-flow-and-core-stretch-pil-2026-07-10#0@0.12,0.2,0.86,0.42",
+    "text": "One hundred reformer classes, how did this happen??",
+    "when": "10 July"
+   },
+   "post": [
+    "glutes-core-reformer-pilates-2026-03-18#0",
+    "pilates-circuit-2026-06-20#0",
+    "slow-flow-pilates-2026-07-01#0",
+    "core-stretch-reformer-pilates-2026-03-27#0",
+    "slow-flow-pilates-2026-07-22#1"
+   ]
+  },
+  "race": {
+   "cover": "stilton-stumble-2026-10-11#1",
+   "tags": [
+    "@stevekingtalks",
+    "@dmmich.the_coach",
+    "@rasselbock.running"
+   ],
+   "photos": [
+    "stilton-stumble-2026-10-11#1",
+    "rutland-night-10k-2026-11-07#2",
+    "hyrox-rome-011234-2026-09-27#0",
+    "bingham-sunday-running-club-26-2026-04-19#1",
+    "bingham-sunday-running-club-25-2026-05-10#8",
+    "titty-trot-10k-2026-03-22#1",
+    "burghley-7-run-2026-03-01#0",
+    "atw-holme-pierrepont-10k-run-2026-03-08#2",
+    "derbyshire-dales-half-marathon-2026-09-13#1",
+    "newark-half-marathon-2026-08-16#2",
+    "530-nottingham-5k-2026-07-17#0",
+    "rutland-10km-2026-2026-06-20#0",
+    "rasselbock-run-spring-2026-2026-04-11#0",
+    "rasselbock-run-autumn-2026-2026-09-19#0",
+    "rasselbock-run-summer-2026-2026-07-05#0",
+    "stilton-stumble-2026-10-11#0",
+    "stilton-stumble-2026-10-11#2",
+    "rutland-night-10k-2026-11-07#0",
+    "hyrox-birmingham-open-mens-dou-2026-10-27#0",
+    "morning-run-2026-10-18#2",
+    "morning-run-2026-10-18#1",
+    "hyrox-birmingham-open-mens-dou-2026-10-27#3",
+    "derbyshire-dales-half-marathon-2026-09-13#3",
+    "derbyshire-dales-half-marathon-2026-09-13#2",
+    "gordon-whelbourn-race-2-2026-06-02#0",
+    "gordon-whelbourn-race-4-2026-06-04#2",
+    "nottingham-10k-winter-warmer-2026-02-21#1",
+    "hyrox-sim-2026-02-01#0",
+    "bingham-sunday-running-club-26-2026-04-19#3",
+    "spartan-race-2026-07-11#0",
+    "hyrox-simulation-open-mens-dou-2026-08-23#0",
+    "titty-trot-10k-2026-03-22#0",
+    "rasselbock-run-winter-2026-2026-01-11#0",
+    "hyrox-rome-011234-2026-09-27#2",
+    "newark-half-marathon-2026-08-16#1",
+    "rasselbock-run-autumn-2026-2026-09-19#2"
+   ],
+   "road": [
+    {
+     "photo": "rasselbock-run-winter-2026-2026-01-11#0",
+     "title": "Rasselbock, winter",
+     "sub": "11 Jan"
+    },
+    {
+     "photo": "nottingham-10k-winter-warmer-2026-02-21#1",
+     "title": "Nottingham 10k",
+     "sub": "21 Feb"
+    },
+    {
+     "photo": "burghley-7-run-2026-03-01#0",
+     "title": "Burghley 7",
+     "sub": "1 Mar"
+    },
+    {
+     "photo": "atw-holme-pierrepont-10k-run-2026-03-08#2",
+     "title": "ATW 10k",
+     "sub": "8 Mar"
+    },
+    {
+     "photo": "titty-trot-10k-2026-03-22#1",
+     "title": "Titty Trot 10k",
+     "sub": "22 Mar"
+    },
+    {
+     "photo": "rasselbock-run-spring-2026-2026-04-11#0",
+     "title": "Rasselbock, spring",
+     "sub": "11 Apr"
+    },
+    {
+     "photo": "bingham-sunday-running-club-26-2026-04-19#1",
+     "title": "Cannock Chase",
+     "sub": "19 Apr"
+    },
+    {
+     "photo": "bingham-sunday-running-club-25-2026-05-10#8",
+     "title": "Leeds Marathon",
+     "sub": "10 May"
+    },
+    {
+     "photo": "gordon-whelbourn-race-2-2026-06-02#0",
+     "title": "Gordon Whelbourn",
+     "sub": "2 Jun"
+    },
+    {
+     "photo": "rutland-10km-2026-2026-06-20#0",
+     "title": "Rutland 10k",
+     "sub": "20 Jun"
+    },
+    {
+     "photo": "rasselbock-run-summer-2026-2026-07-05#0",
+     "title": "Rasselbock, summer",
+     "sub": "5 Jul"
+    },
+    {
+     "photo": "530-nottingham-5k-2026-07-17#0",
+     "title": "5.30am 5k",
+     "sub": "17 Jul"
+    },
+    {
+     "photo": "newark-half-marathon-2026-08-16#2",
+     "title": "Newark Half",
+     "sub": "16 Aug"
+    },
+    {
+     "photo": "derbyshire-dales-half-marathon-2026-09-13#1",
+     "title": "Derbyshire Dales",
+     "sub": "13 Sep"
+    },
+    {
+     "photo": "rasselbock-run-autumn-2026-2026-09-19#0",
+     "title": "Rasselbock, autumn",
+     "sub": "19 Sep"
+    },
+    {
+     "photo": "hyrox-rome-011234-2026-09-27#0",
+     "title": "Hyrox Rome",
+     "sub": "27 Sep"
+    },
+    {
+     "photo": "stilton-stumble-2026-10-11#1",
+     "title": "Stilton Stumble",
+     "sub": "11 Oct"
+    },
+    {
+     "photo": "morning-run-2026-10-18#2",
+     "title": "Yorkshire Marathon",
+     "sub": "18 Oct"
+    },
+    {
+     "photo": "hyrox-birmingham-open-mens-dou-2026-10-27#0",
+     "title": "Hyrox Birmingham",
+     "sub": "27 Oct · doubles"
+    },
+    {
+     "photo": "rutland-night-10k-2026-11-07#0",
+     "title": "Rutland Night 10k",
+     "sub": "7 Nov"
+    }
+   ],
+   "quote": {
+    "photo": "rutland-night-10k-2026-11-07#2",
+    "text": "A whole lot happier, and surrounded by more friends than I've ever had. What a beautiful year it's been",
+    "when": "7 November"
+   },
+   "post": [
+    "stilton-stumble-2026-10-11#1",
+    "titty-trot-10k-2026-03-22#1",
+    "burghley-7-run-2026-03-01#0",
+    "bingham-sunday-running-club-25-2026-05-10#8",
+    "rasselbock-run-autumn-2026-2026-09-19#0"
+   ]
+  }
+ },
+ "club": {
+  "source": "binghamsundayrunningclub.co.uk (its public results)",
+  "sundays": [
+   {
+    "date": "2026-01-04",
+    "runners": 8,
+    "photo": ""
+   },
+   {
+    "date": "2026-01-11",
+    "runners": 5,
+    "photo": ""
+   },
+   {
+    "date": "2026-01-18",
+    "runners": 15,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-01-18.jpg"
+   },
+   {
+    "date": "2026-01-25",
+    "runners": 16,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-01-25.jpg"
+   },
+   {
+    "date": "2026-02-01",
+    "runners": 16,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-02-01.jpg"
+   },
+   {
+    "date": "2026-02-08",
+    "runners": 12,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-02-08.jpg"
+   },
+   {
+    "date": "2026-02-15",
+    "runners": 9,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-02-15.jpg"
+   },
+   {
+    "date": "2026-02-22",
+    "runners": 11,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-02-22.jpg"
+   },
+   {
+    "date": "2026-03-01",
+    "runners": 5,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-03-01.jpg"
+   },
+   {
+    "date": "2026-03-08",
+    "runners": 10,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-03-08.jpg"
+   },
+   {
+    "date": "2026-03-15",
+    "runners": 9,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-03-15.jpg"
+   },
+   {
+    "date": "2026-03-29",
+    "runners": 8,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-03-29.jpg"
+   },
+   {
+    "date": "2026-04-05",
+    "runners": 9,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-04-05.jpg"
+   },
+   {
+    "date": "2026-04-12",
+    "runners": 14,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-04-12.jpg"
+   },
+   {
+    "date": "2026-04-19",
+    "runners": 8,
+    "photo": ""
+   },
+   {
+    "date": "2026-04-26",
+    "runners": 13,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-04-26.jpg"
+   },
+   {
+    "date": "2026-05-03",
+    "runners": 12,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-05-03.jpg"
+   },
+   {
+    "date": "2026-05-17",
+    "runners": 22,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-05-17.jpg"
+   },
+   {
+    "date": "2026-05-31",
+    "runners": 19,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-05-31.jpg"
+   },
+   {
+    "date": "2026-07-19",
+    "runners": 14,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-07-19.jpg"
+   },
+   {
+    "date": "2026-07-26",
+    "runners": 17,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-07-26.jpg"
+   },
+   {
+    "date": "2026-08-02",
+    "runners": 24,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-08-02.jpg"
+   },
+   {
+    "date": "2026-08-09",
+    "runners": 22,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-08-09.jpg"
+   },
+   {
+    "date": "2026-08-23",
+    "runners": 17,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-08-23.jpg"
+   },
+   {
+    "date": "2026-08-30",
+    "runners": 22,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-08-30.jpg"
+   },
+   {
+    "date": "2026-09-06",
+    "runners": 30,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-09-06.jpg"
+   },
+   {
+    "date": "2026-09-20",
+    "runners": 21,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-09-20.jpg"
+   },
+   {
+    "date": "2026-10-04",
+    "runners": 25,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-10-04.jpg"
+   },
+   {
+    "date": "2026-10-25",
+    "runners": 11,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-10-25.jpg"
+   },
+   {
+    "date": "2026-11-15",
+    "runners": 19,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-11-15.jpg"
+   },
+   {
+    "date": "2026-11-22",
+    "runners": 12,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-11-22.jpg"
+   },
+   {
+    "date": "2026-11-29",
+    "runners": 11,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-11-29.jpg"
+   },
+   {
+    "date": "2026-12-13",
+    "runners": 9,
+    "photo": "https://binghamsundayrunningclub.co.uk/images/races/2026-12-13.jpg"
+   }
+  ],
+  "km": 2265,
+  "runners": 77
+ }
+}

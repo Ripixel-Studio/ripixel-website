@@ -1,0 +1,114 @@
+{{!--
+  Share the people: a reel per group James trained with and the Instagram carousel to tag them
+  in (tasks/fitness-year-people.mjs). Context: a YearDeck with people{ reels[{ name, url, file,
+  seconds, poster }], slides[{ n, name, url, file, tags[] }], tags[] }. Owner only, like
+  yr-share.html, whose look it wears (fitness-year-share.css hides .yr-share from visitors).
+--}}
+{{#if people}}
+<section class="yr-share yr-people" id="yr-people" aria-labelledby="yr-people-title" data-yr-people data-title="{{title}}: the people">
+  <div class="yr-share__head">
+    <p class="yr-share__kicker">for the people in it</p>
+    <h2 class="yr-share__title" id="yr-people-title">Share the people</h2>
+    <p class="yr-share__note">A reel for each group, short enough for a Reel or one Story, and a grid post to tag everyone in: the top slide, then one per group.</p>
+  </div>
+  {{#if people.reels.length}}
+  <ol class="yr-share__strip yr-people__strip" tabindex="0" aria-label="A reel per group">
+    {{#each people.reels}}
+    <li class="yr-people__reel" data-url="{{url}}" data-file="{{file}}" data-mime="video/mp4">
+      <video src="{{url}}" poster="{{poster}}" width="1080" height="1920" muted playsinline loop controls preload="none" aria-label="{{name}}: the reel, {{seconds}} seconds"></video>
+      <span class="yr-share__meta">{{name}} · {{seconds}} s</span>
+      <span class="yr-people__row"><button type="button" class="yr-share__mini" data-yr-people-share hidden>Share</button><a class="yr-share__mini" href="{{url}}" download="{{file}}">Download</a></span>
+    </li>
+    {{/each}}
+  </ol>
+  {{/if}}
+  {{#if people.slides.length}}
+  <h3 class="yr-people__sub">The grid post</h3>
+  <ol class="yr-share__strip yr-people__strip" tabindex="0" aria-label="The grid post, {{people.slides.length}} slides">
+    {{#each people.slides}}
+    <li class="yr-people__slide" data-url="{{url}}" data-file="{{file}}" data-mime="image/jpeg">
+      <img src="{{url}}" alt="Slide {{n}}: {{name}}" width="1080" height="1440" loading="lazy" decoding="async" />
+      <span class="yr-share__meta"><b>{{n}}</b> {{name}}</span>
+      {{#if tags.length}}<span class="yr-people__tags">tag {{#each tags}}{{this}} {{/each}}</span>{{/if}}
+      <a class="yr-share__dl" href="{{url}}" download="{{file}}">download</a>
+    </li>
+    {{/each}}
+  </ol>
+  <div class="yr-share__actions">
+    <button type="button" class="yr-share__go yr-share__go--main" data-yr-people-all hidden>Share all {{people.slides.length}} slides</button>
+    <button type="button" class="yr-share__go" data-yr-people-dlall hidden>Download the slides</button>
+    {{#if people.tags.length}}<button type="button" class="yr-share__go" data-yr-people-copy="{{#each people.tags}}{{this}} {{/each}}">Copy the tags</button>{{/if}}
+  </div>
+  {{/if}}
+  <p class="yr-share__status" data-yr-people-status role="status" aria-live="polite"></p>
+</section>
+<script>
+(function () {
+  var root = document.querySelector('[data-yr-people]');
+  if (!root) return;
+  var status = root.querySelector('[data-yr-people-status]');
+  var say = function (t) { status.textContent = t; };
+  var slides = [].slice.call(root.querySelectorAll('.yr-people__slide'));
+  var all = root.querySelector('[data-yr-people-all]');
+  var dlall = root.querySelector('[data-yr-people-dlall]');
+  var copy = root.querySelector('[data-yr-people-copy]');
+  var canFiles = false;
+  try {
+    canFiles = !!(navigator.canShare && navigator.share && matchMedia('(pointer: coarse)').matches
+      && navigator.canShare({ files: [new File([''], 'slide.jpg', { type: 'image/jpeg' })] }));
+  } catch (e) { canFiles = false; }
+  var files = {};
+  function load(li) {
+    var u = li.dataset.url;
+    if (!files[u]) {
+      files[u] = fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function (b) { return new File([b], li.dataset.file, { type: li.dataset.mime }); });
+      files[u].catch(function () { delete files[u]; });
+    }
+    return files[u];
+  }
+  function share(list, what) {
+    say('Getting ' + what + ' ready…');
+    // A big file can outlast the tap; it is kept, so the second tap shares at once.
+    return Promise.all(list.map(load)).then(function (fs) {
+      if (!navigator.canShare({ files: fs })) throw new Error('refused');
+      return navigator.share({ files: fs, title: root.dataset.title });
+    }).then(function () { say('Shared.'); }, function (err) {
+      if (err && err.name === 'AbortError') { say(''); return; }
+      if (err && err.name === 'NotAllowedError') { say('Ready: tap share again.'); return; }
+      say('This phone will not share ' + what + '; use the downloads instead.');
+    });
+  }
+  if (canFiles) {
+    [].forEach.call(root.querySelectorAll('.yr-people__reel'), function (li) {
+      var b = li.querySelector('[data-yr-people-share]');
+      b.hidden = false;
+      b.addEventListener('pointerdown', function () { load(li); });
+      b.addEventListener('click', function () { share([li], 'the reel'); });
+    });
+    if (all) {
+      all.hidden = false;
+      all.addEventListener('pointerdown', function () { slides.forEach(load); });
+      all.addEventListener('click', function () { share(slides, 'the slides'); });
+    }
+  }
+  if (dlall) {
+    dlall.hidden = false;
+    dlall.addEventListener('click', function () {
+      var i = 0;
+      (function next() {
+        if (i >= slides.length) { say('Downloaded ' + slides.length + ' slides.'); return; }
+        var li = slides[i++];
+        var a = document.createElement('a');
+        a.href = li.dataset.url; a.download = li.dataset.file; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(next, 450);
+      })();
+    });
+  }
+  if (copy) copy.addEventListener('click', function () {
+    navigator.clipboard.writeText(copy.dataset.yrPeopleCopy.trim()).then(function () { say('Tags copied.'); }, function () { say(copy.dataset.yrPeopleCopy); });
+  });
+})();
+</script>
+{{/if}}

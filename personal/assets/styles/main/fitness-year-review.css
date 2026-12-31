@@ -137,7 +137,7 @@
 .yr-letter__sign { font: 700 clamp(30px, 3vw, 44px)/1 var(--f-scrib); color: var(--ink-blue); text-align: right; transform: rotate(-4deg); }
 
 /* ─── 01 numbers ─── */
-.yr-numbers { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.yr-numbers { margin: 0; padding: 0; list-style: none; display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
 .yr-num { position: relative; display: flex; flex-direction: column; padding: 16px 16px 14px; border: 2.5px solid var(--ink); background: var(--paper-4); box-shadow: 5px 5px 0 var(--c, var(--ink)); min-width: 0; }
 .yr-num:nth-child(5n+1) { --c: var(--ink-magenta); } .yr-num:nth-child(5n+2) { --c: var(--ink-yellow); } .yr-num:nth-child(5n+3) { --c: var(--ink-blue); }
 .yr-num:nth-child(5n+4) { --c: var(--ink-green); } .yr-num:nth-child(5n) { --c: var(--ink-orange); }
@@ -154,6 +154,9 @@
   .yr-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .yr-num--sessions { grid-row: span 2; justify-content: flex-end; }
   .yr-num--pbs { grid-column: 4 / span 2; grid-row: 2 / span 2; justify-content: flex-end; }
+  /* ten cards leave the last one alone on a fourth row: it runs the width as a strip */
+  .yr-num:last-child:nth-child(10) { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 18px; transform: none; }
+  .yr-num:last-child:nth-child(10) .yr-num__quip { margin-left: auto; }
   .yr-num--sessions .yr-num__value, .yr-num--pbs .yr-num__value { font-size: clamp(130px, 12vw, 260px); }
 }
 
