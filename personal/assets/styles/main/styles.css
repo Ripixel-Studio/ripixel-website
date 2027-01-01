@@ -138,6 +138,9 @@ ul  { list-style: none; }
   padding: 28px 56px 14px;
   flex: 1;
   z-index: 3;
+  /* A phone widens its viewport to fit anything past the right edge (the year issue's tickets wait
+     there) and ignores overflow on body. clip, not hidden: hidden would unstick the masthead. */
+  overflow-x: clip;
 }
 
 /* Registration marks in corner */
